@@ -980,6 +980,92 @@ pub fn playhead(head: bool) -> Span<'static> {
     Span::styled(if head { G::PLAYHEAD_HEAD } else { G::PLAYHEAD_LINE }, q::special().add_modifier(Modifier::BOLD))
 }
 
+// ───────────────────────────── ImageTile ─────────────────────────────
+
+/// One picture with its caption: a playing card, a cover, a thumbnail. A count sits on the top border
+/// (badge look, 0 hides it). Terminals can't always draw pictures, so the tile draws the picture zone with its
+/// `alt` text; an app that can draw images (ratatui-image) draws into [`ImageTile::picture_area`] afterwards.
+/// States: normal · selected (Quag border when its grid has focus, `SURFACE` when not) · muted (faint: e.g. not
+/// owned) · disabled.
+#[derive(Clone, Debug, Default)]
+pub struct ImageTile<'a> {
+    pub caption: &'a str,
+    pub sub: &'a str,
+    pub alt: &'a str,
+    pub count: usize,
+    pub selected: bool,
+    pub muted: bool,
+    pub state: State,
+}
+
+impl<'a> ImageTile<'a> {
+    pub fn new(caption: &'a str) -> Self { Self { caption, alt: caption, ..Default::default() } }
+    pub fn sub(mut self, s: &'a str) -> Self { self.sub = s; self }
+    pub fn alt(mut self, a: &'a str) -> Self { self.alt = a; self }
+    pub fn count(mut self, n: usize) -> Self { self.count = n; self }
+    pub fn selected(mut self, on: bool) -> Self { self.selected = on; self }
+    pub fn muted(mut self, on: bool) -> Self { self.muted = on; self }
+    pub fn focused(mut self, on: bool) -> Self { if on { self.state = State::Focused } self }
+    pub fn disabled(mut self, on: bool) -> Self { if on { self.state = State::Disabled } self }
+
+    /// Text rows under the picture: the caption, plus `sub` when there is one.
+    fn text_rows(&self) -> u16 { if self.sub.is_empty() { 1 } else { 2 } }
+
+    /// Where the picture goes when the tile is drawn in `area`: inside the border, above the text.
+    /// Zero height when the tile is too small to show one.
+    pub fn picture_area(&self, area: Rect) -> Rect {
+        let inner = Rect::new(area.x + 1, area.y + 1, area.width.saturating_sub(2), area.height.saturating_sub(2));
+        let h = if area.height < L::TILE_PIC_MIN_ROWS { 0 } else { inner.height.saturating_sub(self.text_rows()) };
+        Rect { height: h, ..inner }
+    }
+}
+
+impl Widget for ImageTile<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let off = self.muted || self.state == State::Disabled;
+        let lit = self.selected && self.state == State::Focused;
+        let cut = |t: &str, w: u16| crate::molecules::truncate(t, w as usize);
+        // Too small for a box: the caption alone, so the tile never disappears.
+        if area.width < 4 || area.height < 3 {
+            let s = if off { q::faint() } else if lit { q::selected() } else { q::text() };
+            Line::styled(cut(self.caption, area.width), s).render(Rect { height: area.height.min(1), ..area }, buf);
+            return;
+        }
+        let bg = if lit { q::RAISED } else if self.selected { q::SURFACE } else { q::BG };
+        Block::new()
+            .borders(Borders::ALL)
+            .border_type(BorderType::Rounded)
+            .border_style(Style::new().fg(q::c(if lit { q::QUAG } else { q::BORDER })))
+            .style(Style::new().bg(q::c(bg)))
+            .render(area, buf);
+
+        let count = badge(self.count);
+        let cw = count.width() as u16;
+        if cw > 0 && area.width >= cw + 4 {
+            count.render(Rect::new(area.right() - cw - 2, area.y, cw, 1), buf);
+        }
+
+        let pic = self.picture_area(area);
+        if pic.height > 0 {
+            let zone = if bg == q::BG { q::SURFACE } else { q::BG };
+            buf.set_style(pic, Style::new().bg(q::c(zone)));
+            let alt = cut(self.alt, pic.width);
+            let x = pic.x + (pic.width - Span::raw(alt.as_str()).width() as u16) / 2;
+            Line::styled(alt, q::faint()).render(Rect::new(x, pic.y + pic.height / 2, pic.width, 1), buf);
+        }
+
+        let inner_h = area.height - 2;
+        let rows = self.text_rows().min(inner_h);
+        let top = area.bottom() - 1 - rows;
+        let w = area.width - 2;
+        let cap = if off { q::faint() } else if lit { q::selected() } else { q::text() };
+        Line::styled(cut(self.caption, w), cap).render(Rect::new(area.x + 1, top, w, 1), buf);
+        if rows > 1 {
+            Line::styled(cut(self.sub, w), if off { q::faint() } else { q::muted() }).render(Rect::new(area.x + 1, top + 1, w, 1), buf);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1051,5 +1137,34 @@ mod tests {
     fn delta_knows_which_way_is_good() {
         assert_eq!(delta_badge(-0.1, false).style, Status::Ok.style(), "frame time down = good");
         assert_eq!(delta_badge(-0.1, true).style, Status::Err.style(), "fps down = bad");
+    }
+    #[test]
+    fn image_tile_states_and_tight_space() {
+        use ratatui::buffer::Buffer;
+        let row = |b: &Buffer, y: u16| -> String { (0..b.area.width).map(|x| b[(x, y)].symbol().to_string()).collect() };
+        let tile = || ImageTile::new("Ahri - Alluring").sub("066 · Rare").count(3);
+        // Full size: count on the top border, alt in the picture zone, caption and sub at the bottom.
+        let mut b = Buffer::empty(Rect::new(0, 0, 18, 10));
+        tile().selected(true).focused(true).render(b.area, &mut b);
+        assert!(row(&b, 0).contains(" 3 "), "count on the border: {:?}", row(&b, 0));
+        assert!(row(&b, 7).contains("Ahri - Allurin…") || row(&b, 7).contains("Ahri - Alluring"), "{:?}", row(&b, 7));
+        assert!(row(&b, 8).contains("066 · Rare"));
+        assert_eq!(b[(0, 0)].fg, q::c(q::QUAG), "selected + focused = Quag border");
+        // Selected but the grid isn't focused: plain border.
+        let mut b = Buffer::empty(Rect::new(0, 0, 18, 10));
+        tile().selected(true).render(b.area, &mut b);
+        assert_eq!(b[(0, 0)].fg, q::c(q::BORDER));
+        // No count: nothing on the border.
+        let mut b = Buffer::empty(Rect::new(0, 0, 18, 10));
+        ImageTile::new("x").render(b.area, &mut b);
+        assert!(!row(&b, 0).contains('0'));
+        // Too small for a picture: text only, never a panic, caption always there.
+        for (w, h) in [(18u16, 4u16), (10, 3), (3, 1), (1, 1)] {
+            let mut b = Buffer::empty(Rect::new(0, 0, w, h));
+            tile().render(b.area, &mut b);
+            let all: String = (0..h).map(|y| row(&b, y)).collect();
+            assert!(all.contains('A') || (w < 3 && all.contains('…')), "caption missing at {w}×{h}: {all:?}");
+            assert_eq!(tile().picture_area(b.area).height, 0, "no picture at {w}×{h}");
+        }
     }
 }

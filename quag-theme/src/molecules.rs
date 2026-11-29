@@ -780,6 +780,74 @@ impl Widget for Segmented<'_> {
     }
 }
 
+// ───────────────────────────── TileGrid ─────────────────────────────
+
+/// A direction for [`grid_move`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridDir { Up, Down, Left, Right }
+
+/// Where an arrow key moves the selection in a grid of `n` tiles laid out in `cols` columns.
+/// ← → step through the tiles in reading order; ↑ ↓ jump a row; ↓ on the row above a short last row lands on
+/// the last tile. Never leaves the grid.
+pub fn grid_move(i: usize, dir: GridDir, cols: usize, n: usize) -> usize {
+    if n == 0 { return 0; }
+    let (i, cols) = (i.min(n - 1), cols.max(1));
+    match dir {
+        GridDir::Left => i.saturating_sub(1),
+        GridDir::Right => (i + 1).min(n - 1),
+        GridDir::Up => if i >= cols { i - cols } else { i },
+        GridDir::Down => if i + cols < n { i + cols } else if i / cols < (n - 1) / cols { n - 1 } else { i },
+    }
+}
+
+/// Tiles in rows: as many columns as fit, scrolled so the selected tile is always in view.
+/// The page binds the keys: arrows → [`grid_move`] (with [`TileGrid::cols`]), Enter opens the selected tile.
+/// Too narrow for one tile: one column, tiles shrink to the width (their text truncates with `…`).
+pub struct TileGrid<'a> {
+    pub tiles: Vec<atoms::ImageTile<'a>>,
+    pub selected: Option<usize>,
+    pub focused: bool,
+    /// Tile size in cells (width, height).
+    pub tile: (u16, u16),
+}
+
+impl<'a> TileGrid<'a> {
+    pub fn new(tiles: Vec<atoms::ImageTile<'a>>) -> Self {
+        Self { tiles, selected: None, focused: false, tile: (L::TILE_COLS, L::TILE_ROWS) }
+    }
+    pub fn selected(mut self, i: Option<usize>) -> Self { self.selected = i; self }
+    pub fn focused(mut self, on: bool) -> Self { self.focused = on; self }
+    pub fn tile_size(mut self, w: u16, h: u16) -> Self { self.tile = (w.max(1), h.max(1)); self }
+
+    /// Columns that fit in `width` (at least 1).
+    pub fn cols(&self, width: u16) -> usize {
+        ((width + L::TILE_GAP_COLS) / (self.tile.0 + L::TILE_GAP_COLS)).max(1) as usize
+    }
+
+    /// The first row drawn, so the selected tile's row is visible in `rows_fit` rows.
+    fn first_row(&self, cols: usize, rows_fit: usize) -> usize {
+        self.selected.map_or(0, |s| (s.min(self.tiles.len().saturating_sub(1)) / cols).saturating_sub(rows_fit.max(1) - 1))
+    }
+}
+
+impl Widget for TileGrid<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let cols = self.cols(area.width);
+        let (tw, th) = (self.tile.0.min(area.width), self.tile.1.min(area.height.max(1)));
+        let rows_fit = (area.height / th).max(1) as usize;
+        let first = self.first_row(cols, rows_fit);
+        let (focused, selected) = (self.focused, self.selected);
+        for (i, tile) in self.tiles.into_iter().enumerate().skip(first * cols).take(rows_fit * cols) {
+            let (r, c) = ((i / cols - first) as u16, (i % cols) as u16);
+            let x = area.x + c * (tw + L::TILE_GAP_COLS);
+            let y = area.y + r * th;
+            if y >= area.bottom() { break; }
+            let at = Rect::new(x, y, tw, th.min(area.bottom() - y));
+            tile.selected(selected == Some(i)).focused(focused).render(at, buf);
+        }
+    }
+}
+
 // ───────────────────────────── Servers ─────────────────────────────
 
 /// `mem  ███████▒▒▒  412 / 512 MiB`: usage of a limit. Colors come from `UsageBar` (80 % yellow, 100 % red);
@@ -1273,5 +1341,40 @@ mod tests {
         KeyHints(&[("q", "quit"), ("/", "search"), ("?", "help")]).render(buf.area, &mut buf);
         let t = text_at(&buf, 0);
         assert!(t.contains("q quit") && !t.contains("sear"), "got {t:?}");
+    }
+    #[test]
+    fn grid_moves_stay_in_the_grid() {
+        use GridDir::*;
+        // 10 tiles, 4 columns:  0 1 2 3 / 4 5 6 7 / 8 9
+        assert_eq!(grid_move(0, Left, 4, 10), 0);
+        assert_eq!(grid_move(3, Right, 4, 10), 4, "→ continues on the next row");
+        assert_eq!(grid_move(9, Right, 4, 10), 9);
+        assert_eq!(grid_move(5, Up, 4, 10), 1);
+        assert_eq!(grid_move(1, Up, 4, 10), 1);
+        assert_eq!(grid_move(1, Down, 4, 10), 5);
+        assert_eq!(grid_move(6, Down, 4, 10), 9, "↓ above a short last row lands on the last tile");
+        assert_eq!(grid_move(9, Down, 4, 10), 9);
+        assert_eq!(grid_move(0, Down, 4, 0), 0, "empty grid");
+        assert_eq!(grid_move(2, Down, 0, 5), 3, "0 columns counts as 1");
+    }
+
+    #[test]
+    fn tile_grid_scrolls_to_the_selection() {
+        let names: Vec<String> = (0..12).map(|i| format!("Tile {i}")).collect();
+        let grid = |sel| TileGrid::new(names.iter().map(|n| atoms::ImageTile::new(n)).collect()).tile_size(10, 5).selected(Some(sel)).focused(true);
+        assert_eq!(grid(0).cols(31), 2, "3 tiles need 3 × 10 + 2 gaps = 32");
+        assert_eq!(grid(0).cols(32), 3);
+        assert_eq!(grid(0).cols(5), 1, "never 0 columns");
+        // 2 columns, 2 rows fit: tile 11 is on row 5 → rows 4–5 are drawn.
+        let area = Rect::new(0, 0, 21, 10);
+        let mut buf = Buffer::empty(area);
+        grid(11).render(area, &mut buf);
+        let all: String = (0..10).map(|y| text_at(&buf, y)).collect();
+        assert!(all.contains("Tile 11") && all.contains("Tile 8") && !all.contains("Tile 0 "), "{all:?}");
+        // Tiny area: nothing panics.
+        for (w, h) in [(3u16, 2u16), (1, 1), (40, 1)] {
+            let mut b = Buffer::empty(Rect::new(0, 0, w, h));
+            grid(5).render(b.area, &mut b);
+        }
     }
 }

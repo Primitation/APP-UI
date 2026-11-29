@@ -118,6 +118,12 @@ pub mod layout {
     pub const NODE_PORT_GAP: u16 = 3;
     /// Mascot: how many drawing sizes keep their encoded frames (empty state, welcome page, preview…).
     pub const MASCOT_SIZES_KEPT: usize = 4;
+    /// ImageTile / TileGrid: a tile's size, the gap between tiles, and the smallest tile height that still
+    /// shows its picture zone (smaller tiles show only their text).
+    pub const TILE_COLS: u16 = 18;
+    pub const TILE_ROWS: u16 = 10;
+    pub const TILE_GAP_COLS: u16 = 1;
+    pub const TILE_PIC_MIN_ROWS: u16 = 5;
 }
 
 /// Editing steps (keys), as a share of the value's range: arrow = NUDGE, Shift+arrow = NUDGE_FINE.

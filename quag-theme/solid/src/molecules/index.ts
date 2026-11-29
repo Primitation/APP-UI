@@ -13,5 +13,6 @@ export * from "./TreeView";
 export * from "./ParamRow";
 export * from "./BarChart";
 export * from "./Segmented";
+export * from "./TileGrid";
 export * from "./servers";
 export * from "./game";

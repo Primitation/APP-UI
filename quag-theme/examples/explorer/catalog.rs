@@ -14,7 +14,7 @@ use quag_theme::{
     atoms::{self, Severity, SecretField, Bar, Button, Checkbox, Divider, Histogram, Input, NumberField, Progress, Radio, Select, Skeleton, Slider, SplitHandle, Sparkline, Tone},
     elements::{TypeToConfirm, AppHeader, CommandPalette, ConfirmDialog, EmptyState, ErrorState, HelpOverlay, LogEntry, LogViewer, StatusBar, Toast},
     molecules::{
-        Segmented, BarChart, Breadcrumbs, ButtonGroup, CheckList, Column, Field, KeyHints, ListRow, LogLine, Menu, MenuItem, ParamRow, PropertyList,
+        Segmented, TileGrid, BarChart, Breadcrumbs, ButtonGroup, CheckList, Column, Field, KeyHints, ListRow, LogLine, Menu, MenuItem, ParamRow, PropertyList,
         RadioGroup, SearchBar, Stat, StatusLine, Table, Tabs, TreeView, flatten,
     },
 };
@@ -478,6 +478,28 @@ fn p_segmented(f: &mut Frame, a: Rect, _: &mut PageState) {
     f.render_widget(Segmented { options: &["List", "Grid"], active: 0, focused: true }, at(a, 2, 1, a.width));
     cap(f, at(a, 3, 1, a.width), "a few short options as joined buttons · time ranges, view modes");
 }
+fn p_tile(f: &mut Frame, a: Rect, _: &mut PageState) {
+    use quag_theme::{atoms::ImageTile, consts::layout as L};
+    let (w, h) = (L::TILE_COLS, L::TILE_ROWS);
+    let tiles = [
+        ImageTile::new("Normal").sub("066 · Rare").count(2),
+        ImageTile::new("Selected").sub("focused grid").count(3).selected(true).focused(true),
+        ImageTile::new("Selected").sub("grid not focused").selected(true),
+        ImageTile::new("Muted").sub("not owned").muted(true),
+    ];
+    for (i, t) in tiles.into_iter().enumerate() {
+        let r = Rect::new(a.x + i as u16 * (w + 2), a.y, w, h);
+        if r.right() <= a.right() { f.render_widget(t, r); }
+    }
+    cap(f, at(a, h + 1, 1, a.width), "picture zone (alt text; apps draw the image into picture_area) · count on the border · caption + sub");
+}
+fn p_tilegrid(f: &mut Frame, a: Rect, _: &mut PageState) {
+    use quag_theme::atoms::ImageTile;
+    const NAMES: [&str; 9] = ["Ahri", "Annie", "Darius", "Garen", "Jinx", "Kai'Sa", "Lee Sin", "Lux", "Yasuo"];
+    let tiles = NAMES.iter().enumerate().map(|(i, n)| ImageTile::new(n).sub("champion").count(i % 4).muted(i % 4 == 0)).collect();
+    f.render_widget(TileGrid::new(tiles).tile_size(16, 7).selected(Some(4)).focused(true), at(a, 0, 14, a.width.min(90)));
+    cap(f, at(a, 15, 1, a.width), "as many columns as fit · arrows move in 2-D (grid_move) · Enter opens · scrolls to the selection");
+}
 fn p_typeconfirm(f: &mut Frame, a: Rect, _: &mut PageState) {
     let d = TypeToConfirm { title: "Delete server", question: "Delete api-1 and all its data?", name: "api-1", typed: "api", confirm: "Delete" };
     let r = d.area(at(a, 0, 12, a.width.min(70)));
@@ -601,6 +623,7 @@ pub fn catalog() -> Vec<Entry> {
         Entry { id: "severity", level: Level::Atom, name: "severity_badge", what: "Five severity levels for findings, lint, audits.", from: "", kind: Part(p_severity) },
         Entry { id: "secret", level: Level::Atom, name: "SecretField", what: "A key or password: masked, revealed on demand.", from: "", kind: Part(p_secret) },
         Entry { id: "runstate", level: Level::Atom, name: "run_state · env_tag · short_id", what: "Servers: container state, environment, ids.", from: "", kind: Part(p_runstate) },
+        Entry { id: "tile", level: Level::Atom, name: "ImageTile", what: "One picture with its caption (cards, covers). Selected, muted, count.", from: "", kind: Part(p_tile) },
         Entry { id: "box", level: Level::Atom, name: "panel · popup", what: "The boxes: containers with nothing inside yet.", from: "", kind: Part(p_box) },
         Entry { id: "buttongroup", level: Level::Molecule, name: "ButtonGroup", what: "An array of buttons in a box. Doesn't know what they do.", from: "Button × n + panel", kind: Part(p_buttongroup) },
         Entry { id: "field", level: Level::Molecule, name: "Field", what: "Label above an input, help or error under it.", from: "label + Input + label", kind: Part(p_field) },
@@ -617,6 +640,7 @@ pub fn catalog() -> Vec<Entry> {
         Entry { id: "paramrow", level: Level::Molecule, name: "ParamRow", what: "A tunable number: label, slider, value.", from: "label + Slider + NumberField", kind: Part(p_paramrow) },
         Entry { id: "barchart", level: Level::Molecule, name: "BarChart", what: "Compare a few amounts. Over budget = red.", from: "label + Bar + label", kind: Part(p_barchart) },
         Entry { id: "segmented", level: Level::Molecule, name: "Segmented", what: "One of a few short options (time range, view).", from: "Button × n (compact)", kind: Part(p_segmented) },
+        Entry { id: "tilegrid", level: Level::Molecule, name: "TileGrid", what: "Pictures in rows: as many columns as fit, 2-D arrow keys.", from: "ImageTile × n", kind: Part(p_tilegrid) },
         Entry { id: "meter", level: Level::Molecule, name: "Meter · PortMap · freshness", what: "Usage of a limit; a published port; how old live data is.", from: "label + UsageBar + status_icon · labels", kind: Part(p_meter) },
         Entry { id: "steps", level: Level::Molecule, name: "StepList · KeyValueRows", what: "Steps of a job; env vars with masked secrets.", from: "step_icon + label · label + SecretField", kind: Part(p_steps) },
         Entry { id: "curve", level: Level::Molecule, name: "Curve · CurveEditor", what: "Game design: a curve to shape (difficulty, XP, falloff).", from: "Curve (atom) + labels", kind: Part(p_curve) },

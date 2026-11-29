@@ -58,6 +58,8 @@ import {
   Bar, BarChart, DeltaBadge, Histogram, LogViewer, NumberField, ParamRow, Select, Slider, Sparkline, Split, TreeView,
 } from "../src";
 import { CurveEditor, NodeGraph, type Pt, Timeline, WeightsEditor } from "../src";
+import { ImageTile, TileGrid, type TileSpec } from "../src";
+import still from "../../web/quagsire-still.png";
 import { CURVES, GRAPH, GRAPH_AT, LOOT, SEQ_SPAN, SEQUENCE, WIRES } from "./forge/data";
 import { BalanceTable } from "./forge/elements";
 import { bigLog, FINDINGS, FRAME_MS, MEMORY_MB, NOTE, RANGES, TASKS, TREE } from "./pond/data";
@@ -183,6 +185,32 @@ function SegmentedDemo() {
   const [r, setR] = createSignal(2), [v, setV] = createSignal(0);
   return col(<Segmented label="Time range" options={RANGES} value={r()} onChange={setR} />, <Segmented label="View" options={["List", "Grid"]} value={v()} onChange={setV} />);
 }
+function TileDemo() {
+  const tile = (p: Partial<Parameters<typeof ImageTile>[0]>) => <div style={{ width: "150px" }}><ImageTile alt="Quagsire" {...p} /></div>;
+  return row(
+    tile({ src: still, caption: "Normal", sub: "066 · Rare", count: 2 }),
+    tile({ src: still, caption: "Selected", sub: "Quag border", count: 3, selected: true }),
+    tile({ src: still, caption: "Muted", sub: "not owned", muted: true }),
+    tile({ caption: "Missing picture", sub: "alt text shows", alt: "Ahri - Alluring" }),
+    tile({ src: "data:,", caption: "Broken link", sub: "falls back to alt", alt: "No image" }),
+    tile({ src: still, caption: "Disabled", sub: "can't pick", disabled: true, count: 128 }),
+  );
+}
+const GRID_NAMES = ["Ahri", "Annie", "Darius", "Garen", "Jinx", "Kai'Sa", "Lee Sin", "Lux", "Miss Fortune", "Sett", "Teemo", "Yasuo"];
+function TileGridDemo() {
+  const [sel, setSel] = createSignal(4);
+  const [opened, setOpened] = createSignal("");
+  const tiles = (): TileSpec[] => GRID_NAMES.map((n, i) => ({ id: `${i}`, src: i % 5 === 3 ? undefined : still, alt: n, caption: n,
+    sub: `${String(i + 1).padStart(3, "0")} · champion`, count: i % 4, muted: i % 4 === 0 }));
+  return (
+    <div style={{ display: "grid", gap: "8px", "max-width": "760px" }}>
+      <div style={{ height: "420px", display: "flex" }}>
+        <TileGrid label="Champions" tiles={tiles()} selected={sel()} onSelect={setSel} onActivate={(i) => setOpened(GRID_NAMES[i])} minTileWidth={130} />
+      </div>
+      <Text tone="muted">{opened() ? `Enter opened ${opened()}` : "Click the grid, then ↑↓←→ move and Enter opens. Resize the window: columns follow."}</Text>
+    </div>
+  );
+}
 function TypeConfirmDemo() {
   const [open, setOpen] = createSignal(false);
   return (<><Button kind="danger" onClick={() => setOpen(true)}>Delete server…</Button>
@@ -206,6 +234,7 @@ export const CATALOG: Entry[] = [
   { id: "checkbox", level: "Atoms", name: "Checkbox", what: "A box or a toggle. Keeps a real input for keyboard and screen readers.", preview: () => <CheckboxDemo /> },
   { id: "input", level: "Atoms", name: "Input", what: "One-line text input. States: empty, filled, focused, invalid, disabled.",
     preview: () => col(<Input placeholder="Placeholder…" />, <Input value="Filled value" />, <Input value="tomorow" invalid />, <Input value="Disabled" disabled />) },
+  { id: "imagetile", level: "Atoms", name: "ImageTile", what: "One picture with its caption (cards, covers). Loading, missing, selected, muted, disabled, count.", preview: () => <TileDemo /> },
   { id: "card", level: "Atoms", name: "Card", what: "The box: an empty container. Focused = Quag outline.",
     preview: () => row(<Card style={{ width: "200px", height: "90px" }}><Text tone="muted">Card</Text></Card>, <Card focused style={{ width: "200px", height: "90px" }}><Text tone="muted">Focused card</Text></Card>) },
   { id: "text", level: "Atoms", name: "Text", what: "Text in one of six tones. Use it instead of choosing a color.",
@@ -283,6 +312,7 @@ export const CATALOG: Entry[] = [
       <KeyValueRows rows={[["RUST_LOG", "info"], ["DATABASE_URL", "postgres://shop:hunter2@db/shop", true], ["WORKERS", "4"]]} />
     </div> },
   { id: "segmented", level: "Molecules", name: "Segmented", from: "joined buttons", what: "One of a few short options: time range, view mode. ←→ move.", preview: () => <SegmentedDemo /> },
+  { id: "tilegrid", level: "Molecules", name: "TileGrid", from: "ImageTile × n", what: "Pictures in rows: as many columns as fit. ↑↓←→ move in 2-D, Enter opens.", preview: () => <TileGridDemo /> },
   { id: "split", level: "UI", name: "Split", what: "Resizable panes: drag, or focus the line and use the arrows.", preview: () => <SplitDemo /> },
 
   // ── 3 ELEMENTS

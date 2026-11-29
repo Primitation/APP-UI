@@ -6,11 +6,11 @@ The look lives in `../web/quag.css`; the structure lives here.
 ```
 src/
   atoms/      Button Checkbox Radio Input Textarea NumberField Slider Select Card Text Tag Kbd Badge Link Mark Status
-              Progress Spinner Skeleton Sparkline Histogram Bar DeltaBadge SeverityBadge SecretField
+              Progress Spinner Skeleton Sparkline Histogram Bar DeltaBadge SeverityBadge SecretField ImageTile
               RunStateLabel EnvTag ShortId UsageBar DiffLine StepIcon
               Divider Label Help
   molecules/  ButtonGroup Field SearchBar Tabs NavItem ListRow List RadioGroup Breadcrumbs Menu Table PropertyList
-              TreeView ParamRow BarChart Segmented Meter PortMap StepList KeyValueRows Freshness
+              TreeView ParamRow BarChart Segmented TileGrid Meter PortMap StepList KeyValueRows Freshness
   elements/   AppHeader StatusBar EmptyState ErrorState ConfirmDialog Toast CommandPalette HelpOverlay LogViewer
               TypeToConfirm DiffView RunProgress
               (shared; app-specific elements live in the app)
@@ -38,17 +38,18 @@ Routes: `#/<part-id>` selects a part; `#/page/<id>` shows one UI page full windo
 
 ## Use it in an app
 
-Point at the source from your app (no publish step needed):
+The app keeps **its own copy** in `src/quag/` (`tools/new-app.sh` or `tools/copy-quag.sh desktop <app>` in APP-UI),
+so it never points at this folder:
 
 ```jsonc
 // tsconfig.json → compilerOptions.paths
-"quag-solid": ["/home/primitation/APP-UI/quag-theme/solid/src/index.ts"]
-// vite.config.ts → resolve.alias + server.fs.allow
-"quag-solid": "/home/primitation/APP-UI/quag-theme/solid/src/index.ts"
+"quag-solid": ["./src/quag/index.ts"]
+// vite.config.ts → resolve.alias
+"quag-solid": fileURLToPath(new URL("./src/quag/index.ts", import.meta.url))
 ```
 
 ```tsx
-import "/home/primitation/APP-UI/quag-theme/web/quag.css"; // once, at the root
+import "./quag/quag.css"; // once, at the root (the app's copy)
 import { AppShell, AppHeader, ButtonGroup, type ButtonSpec } from "quag-solid";
 
 // ELEMENT (in your app): the molecule put to use

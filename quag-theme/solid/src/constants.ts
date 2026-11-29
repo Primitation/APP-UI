@@ -35,6 +35,9 @@ export const DAY = 24 * HOUR;
 export const NOW_SECS = 5;
 /** Badge: counts above this show as `99+`. */
 export const BADGE_MAX = 99;
+/** ImageTile / TileGrid: default picture shape (CSS aspect-ratio) and the narrowest tile before a column drops. */
+export const TILE_RATIO = "3 / 4";
+export const TILE_MIN_PX = 150;
 /** Breadcrumbs: more parts than this collapse the middle to `…`. */
 export const BREADCRUMBS_MAX = 4;
 /** fmtNum: ≥ 100 no decimals, ≥ 10 one, else two (≤ 3 significant digits). */

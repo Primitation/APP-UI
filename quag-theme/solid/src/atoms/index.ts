@@ -9,3 +9,4 @@ export * from "./charts";
 export * from "./security";
 export * from "./servers";
 export * from "./game";
+export * from "./ImageTile";

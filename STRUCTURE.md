@@ -110,8 +110,8 @@ TaskActions (element)
 
 | Level | Terminal: `quag_theme` (Rust) | Desktop: `quag-solid` (Solid + `quag.css`) | Unreal: `FQuagStyle` |
 |---|---|---|---|
-| **Atoms** | `atoms::{Button, Checkbox, Radio, Input, NumberField, Slider, Select, label(Tone), status_label, tag, kbd, badge, link, mark, status_icon, spinner, Skeleton, Progress, SmoothProgress, StepProgress, Sparkline, Histogram, Bar, delta_badge, Severity + severity_badge, SecretField, Curve, Clip, playhead, node_frame, port, wire, RunState + run_state, Env + env_tag, short_id, UsageBar, diff_line, step_icon, SplitHandle, Divider, panel, popup, popup_size}` | `Button`, `Checkbox` (+ toggle), `Radio`, `Input`, `Textarea`, `NumberField`, `Slider`, `Select`, `Card`, `Text` (tones + ok/warn/err), `Tag`, `Kbd`, `Badge`, `Link`, `Mark`, `Status`, `Progress`, `SmoothProgress`, `StepProgress`, `Spinner`, `Skeleton`, `Sparkline`, `Histogram`, `Bar`, `DeltaBadge`, `SeverityBadge`, `SecretField`, `Curve`, `Clip`, `Playhead`, `NodeFrame`, `NodePort`, `Wire`, `RunStateLabel`, `EnvTag`, `ShortId`, `UsageBar`, `DiffLine`, `StepIcon`, `Divider`, `Label`, `Help` | `MakeButton`, `MakeTag`, `MakeStatus`, `MakeHeading`, `MakeSeverityBadge`, `MakeDeltaBadge`, `MakeUsageBar`, `Quag.Text.*`, `Quag.Card` |
-| **Molecules** | `molecules::{ButtonGroup, ActionButton, Field, SearchBar, Tabs, KeyHints, StatusLine, ListRow, Stat, CheckList, LogLine, RadioGroup, Breadcrumbs, Menu, Table, PropertyList, TreeView (+ flatten), ParamRow, BarChart, Segmented, Meter, PortMap, StepList, KeyValueRows, freshness, CurveEditor (+ nudge_point), WeightsEditor (+ shares), Timeline, NodeGraph (+ route)}` (+ `Table::cell_areas` for atom cells) | `ButtonGroup`, `Field`, `SearchBar`, `Tabs`, `NavItem`, `ListRow`, `List`, `RadioGroup`, `Breadcrumbs`, `Menu`, `Table`, `PropertyList`, `TreeView` (+ flattenTree), `ParamRow`, `BarChart`, `Segmented`, `Meter`, `PortMap`, `StepList`, `KeyValueRows`, `Freshness`, `CurveEditor`, `WeightsEditor`, `Timeline`, `NodeGraph` (+ `nudgePoint`, `curveNudge`, `shares`, `rulerStep`, `portPoint`, `wirePath` in `game.ts`) (Table cells may be atoms) | `MakeButtonGroup`, `MakeTitle`, `MakeCard`, `MakeStat`, `MakeMeter`, `MakePropertyList`, `MakeWeightsEditor` (curves / timelines / graphs: the engine's editors, §9) |
+| **Atoms** | `atoms::{Button, Checkbox, Radio, Input, NumberField, Slider, Select, label(Tone), status_label, tag, kbd, badge, link, mark, status_icon, spinner, Skeleton, Progress, SmoothProgress, StepProgress, Sparkline, Histogram, Bar, delta_badge, Severity + severity_badge, SecretField, Curve, Clip, playhead, node_frame, port, wire, RunState + run_state, Env + env_tag, short_id, UsageBar, diff_line, step_icon, SplitHandle, Divider, ImageTile, panel, popup, popup_size}` | `Button`, `Checkbox` (+ toggle), `Radio`, `Input`, `Textarea`, `NumberField`, `Slider`, `Select`, `Card`, `Text` (tones + ok/warn/err), `Tag`, `Kbd`, `Badge`, `Link`, `Mark`, `Status`, `Progress`, `SmoothProgress`, `StepProgress`, `Spinner`, `Skeleton`, `Sparkline`, `Histogram`, `Bar`, `DeltaBadge`, `SeverityBadge`, `SecretField`, `Curve`, `Clip`, `Playhead`, `NodeFrame`, `NodePort`, `Wire`, `RunStateLabel`, `EnvTag`, `ShortId`, `UsageBar`, `DiffLine`, `StepIcon`, `Divider`, `Label`, `Help`, `ImageTile` | `MakeButton`, `MakeTag`, `MakeStatus`, `MakeHeading`, `MakeSeverityBadge`, `MakeDeltaBadge`, `MakeUsageBar`, `Quag.Text.*`, `Quag.Card` |
+| **Molecules** | `molecules::{ButtonGroup, ActionButton, Field, SearchBar, Tabs, KeyHints, StatusLine, ListRow, Stat, CheckList, LogLine, RadioGroup, Breadcrumbs, Menu, Table, PropertyList, TreeView (+ flatten), ParamRow, BarChart, Segmented, Meter, PortMap, StepList, KeyValueRows, freshness, CurveEditor (+ nudge_point), WeightsEditor (+ shares), Timeline, NodeGraph (+ route), TileGrid (+ grid_move)}` (+ `Table::cell_areas` for atom cells) | `ButtonGroup`, `Field`, `SearchBar`, `Tabs`, `NavItem`, `ListRow`, `List`, `RadioGroup`, `Breadcrumbs`, `Menu`, `Table`, `PropertyList`, `TreeView` (+ flattenTree), `ParamRow`, `BarChart`, `Segmented`, `Meter`, `PortMap`, `StepList`, `KeyValueRows`, `Freshness`, `CurveEditor`, `WeightsEditor`, `Timeline`, `NodeGraph`, `TileGrid` (+ `gridMove`) (+ `nudgePoint`, `curveNudge`, `shares`, `rulerStep`, `portPoint`, `wirePath` in `game.ts`) (Table cells may be atoms) | `MakeButtonGroup`, `MakeTitle`, `MakeCard`, `MakeStat`, `MakeMeter`, `MakePropertyList`, `MakeWeightsEditor` (curves / timelines / graphs: the engine's editors, §9) |
 | **Elements (shared)** | `elements::{AppHeader, StatusBar, EmptyState, ErrorState, ConfirmDialog, Toast, CommandPalette, HelpOverlay, LogViewer, TypeToConfirm, DiffView, RunProgress}` (AppHeader has `env`) | `AppHeader`, `StatusBar`, `EmptyState`, `ErrorState`, `ConfirmDialog`, `Toast`, `CommandPalette`, `HelpOverlay`, `LogViewer`, `TypeToConfirm`, `DiffView`, `RunProgress` (AppHeader has `env`) | `MakeEmptyState`, `MakeErrorState`, `MakeLoading` |
 | **UI** | `ui::{shell, Zones, SizeClass, columns, form_column, focus_column, centered, workspace, split, …}` | `AppShell`, `PageHead`, `Layout` (form, focus, dashboard, stream, workspace), `Split` | your tab spawner |
 | **Keymap** (not a level: data the levels read) | `keymap::{Binding, Keymap}` | `Keymap`, `useKeymap`, `createPageKeys` (adds Ctrl K · ? · Esc and renders palette + help) | |
@@ -139,9 +139,11 @@ When you add a part, add it to this table **and to both explorers' catalogs** (`
 src/ui/
   elements/      task_actions.rs  task_list.rs  task_inspector.rs  project_nav.rs
   pages/         tasks.rs  settings.rs
-(atoms + molecules come from the library. A new generic atom/molecule goes INTO the library, not the app.)
+(atoms + molecules come from the app's own copy of the library. A new generic atom/molecule goes INTO APP-UI, not only the app.)
 ```
-- Desktop (Solid): atoms, molecules and shared elements come from `quag-theme/solid/src` (`quag-solid`). The app keeps `src/ui/elements/` and `src/ui/pages/`.
+- **The app owns a copy.** Desktop (Solid): atoms, molecules and shared elements are copied into `src/quag/`
+  (imported as `quag-solid`); the app keeps `src/ui/elements/` and `src/ui/pages/`. Terminal (Rust): the crate is copied
+  into `quag-theme/`. `tools/new-app.sh` / `tools/copy-quag.sh` make the copy; it never points back at APP-UI.
 - Unreal: `Private/Widgets/Elements/S<Name>.cpp`, `Private/Widgets/S<Tool>Tab.cpp`.
 - Example: `quag-theme/examples/explorer/` (`data.rs`, `elements.rs`, `pages.rs`) and `quag-theme/solid/explorer/pond/`.
 
@@ -196,6 +198,7 @@ isn't in the keymap, it doesn't exist.
 |---|---|
 | ↑ ↓ | move in the focused list |
 | ← → | change the value / fold a tree (← on a file: its folder) / move the playhead |
+| ↑ ↓ ← → in a grid | move in 2-D (`TileGrid`, `grid_move`): a grid has no value for ← → to change; the page binds `+` `−` for counts |
 | `[ ]` | previous / next sub-item (key, clip) · workspace: resize panes |
 | PgUp PgDn | previous / next item of the nav (curve, table, node, project) |
 | Tab | terminal: next zone or field · desktop: never bound, the browser moves focus |
@@ -251,8 +254,8 @@ Screenshots: `preview/pond-wide-140.png`, `pond-medium-100.png`, `pond-narrow-70
 
 ## 8. Checklist
 
-**Starting an app:** copy `templates/tui-app` (Rust) or `templates/desktop-app` (Solid). They already have the shell,
-one page with its keymap, one element with its empty state, and a consts file (see `templates/README.md`).
+**Starting an app:** `tools/new-app.sh tui|desktop <folder> [--private]`: the template (shell, one page with its keymap,
+one element with its empty state, a consts file) plus the app's own copy of Quag (see `templates/README.md`).
 
 **Making a part**
 - [ ] Is it at the lowest level that makes sense? (Could it be an atom? A molecule?)

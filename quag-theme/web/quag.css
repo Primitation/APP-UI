@@ -282,6 +282,25 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-wire { fill: none; stroke: var(--q-faint); stroke-width: 2; }
 .q-wire.is-active { stroke: var(--q-quag); }
 
+/* ImageTile: one picture + caption (cards, covers). Selected = Quag border; muted = faded (e.g. not owned) */
+.q-tile { display: flex; flex-direction: column; gap: var(--q-space-1); min-width: 0; padding: var(--q-space-2); background: var(--q-surface); border: 1px solid var(--q-border); border-radius: var(--q-radius-lg); cursor: pointer; user-select: none; transition: background var(--q-ease), border-color var(--q-ease); }
+.q-tile:hover { background: var(--q-raised); }
+.q-tile.is-selected { background: var(--q-raised); border-color: var(--q-quag); }
+.q-tile-pic { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--q-radius); background: var(--q-bg); }
+.q-tile-pic > img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity var(--q-ease); }
+.q-tile-pic[data-state="loading"] { background: linear-gradient(90deg, var(--q-surface) 0%, var(--q-raised) 50%, var(--q-surface) 100%); background-size: 200% 100%; animation: q-shimmer 1.4s linear infinite; }
+.q-tile-pic[data-state="loading"] > img { opacity: 0; }
+.q-tile-alt { padding: var(--q-space-2); font-size: 12px; color: var(--q-muted); text-align: center; overflow-wrap: anywhere; }
+.q-tile-count { position: absolute; top: var(--q-space-1); right: var(--q-space-1); min-width: 18px; padding: 0 6px; border-radius: var(--q-radius-pill); background: var(--q-raised); color: var(--q-quag-hi); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.q-tile-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--q-text); }
+.q-tile.is-selected .q-tile-caption { color: var(--q-quag-hi); font-weight: 600; }
+.q-tile-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--q-muted); font-variant-numeric: tabular-nums; }
+.q-tile.is-muted .q-tile-pic > img { filter: grayscale(1); opacity: 0.4; }
+.q-tile.is-muted .q-tile-caption, .q-tile.is-muted .q-tile-sub, .q-tile.is-disabled .q-tile-caption, .q-tile.is-disabled .q-tile-sub { color: var(--q-faint); }
+.q-tile.is-disabled { cursor: default; }
+.q-tile.is-disabled:hover { background: var(--q-surface); }
+@media (prefers-reduced-motion: reduce) { .q-tile-pic[data-state="loading"] { animation: none; } }
+
 /* ═════════════ 2 · MOLECULES: atoms arranged in a box. Generic, no app meaning ═════════════ */
 /* ButtonGroup: an array of buttons in a row (add .is-boxed for the box, .end to right-align) */
 .q-btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-2); }
@@ -419,6 +438,11 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-graph.is-panning { cursor: grabbing; }
 .q-graph > .world { position: absolute; inset: 0; }
 .q-graph > .world > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+
+/* TileGrid: tiles in rows, as many columns as fit (--q-tile-min set by the molecule); keyboard focus rings the selected tile */
+.q-tile-grid { list-style: none; margin: 0; padding: var(--q-space-1); box-sizing: border-box; width: 100%; min-width: 0; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--q-tile-min, 150px), 100%), 1fr)); gap: var(--q-space-3); overflow-y: auto; outline: none; }
+.q-tile-grid > li { min-width: 0; }
+.q-tile-grid:focus-visible > li[aria-selected="true"] > .q-tile { outline: 2px solid var(--q-quag); outline-offset: 2px; }
 
 /* ═════════════ 3 · ELEMENTS (shared): molecules with a job. App-specific elements live in the app ═════════════ */
 /* AppHeader */

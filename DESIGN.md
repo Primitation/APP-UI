@@ -162,6 +162,7 @@ something important use `TypeToConfirm`: type the name, the danger button stays 
 | Link / clickable text | underlined `QUAG` |
 | Search match / tag / badge | `GILL` |
 | Progress / gauge | `QUAG` fill on a `SURFACE` track. Put the numbers next to it, not on top |
+| Picture tile (cards, covers: `ImageTile`) | `SURFACE` box, picture, caption + `MUTED` sub; selected = `QUAG` border; count = badge in the corner; muted (e.g. not owned) = faded picture + `FAINT` text. In a terminal the picture zone shows the alt text |
 | Progress that moves by small amounts (download, copy) | `SmoothProgress`: fills in eighths of a cell (`█████▋`); on the desktop the fill glides |
 | Progress by known steps (deploy, install, wizard) | `StepProgress`: one segment per step, the current one filling, a failed step `ERR`. Say the step next to it: `Step 3 of 5 · Migrate` |
 | A button with keyboard focus | `▸` in its left padding, bold and underlined (same width). Enter presses it |
@@ -231,11 +232,13 @@ artist, so public apps can't ship it.
 
 ## 7. Using it in a new app (terminal)
 
+The app holds its own copy of the crate in `quag-theme/` (`tools/new-app.sh tui <folder>` makes it):
+
 ```toml
 # Cargo.toml
 [dependencies]
-quag-theme = { path = "/home/primitation/APP-UI/quag-theme" }               # public app
-# quag-theme = { path = "/home/primitation/APP-UI/quag-theme", features = ["mascot"] }  # private app
+quag-theme = { path = "quag-theme" }                           # public app
+# quag-theme = { path = "quag-theme", features = ["mascot"] }  # private app (new-app.sh --private)
 ```
 
 ```rust
@@ -267,12 +270,12 @@ Full template: `quag-theme/examples/explorer/` (`data.rs`, `elements.rs`, `pages
 The palette, roles and mascot rules are the same as above. Only the shapes change, because the
 desktop has pixels instead of character cells.
 
-**Setup (Solid apps)**: use the components in `quag-theme/solid/src` (see its README). Import `quag.css` once
-at the root; build elements and pages from `Button`, `ButtonGroup`, `Field`, `AppShell`… Never style raw HTML.
+**Setup (Solid apps)**: the app holds its own copy of the components in `src/quag/` (`tools/new-app.sh desktop`, see
+`quag-theme/solid/README.md`). Import `./quag/quag.css` once at the root; build elements and pages from `Button`, `ButtonGroup`, `Field`, `AppShell`… Never style raw HTML.
 
 **Setup (plain CSS)**
 1. Copy `quag-theme/web/quag.css` (and `quagsire.gif` + `quagsire-still.png` for **private** apps)
-   into the UI's `src/`, then import it **before** any other CSS.
+   into the UI's `src/quag/`, then import it **before** any other CSS. The app keeps this copy; it never links to APP-UI.
 2. In `tauri.conf.json`, give each window a dark title bar and stop the white flash on start:
    ```json
    "app": { "windows": [{ "theme": "Dark", "backgroundColor": "#0E1620" }] }
