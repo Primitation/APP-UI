@@ -290,6 +290,10 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-tile-pic > img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity var(--q-ease); }
 .q-tile-pic[data-state="loading"] { background: linear-gradient(90deg, var(--q-surface) 0%, var(--q-raised) 50%, var(--q-surface) 100%); background-size: 200% 100%; animation: q-shimmer 1.4s linear infinite; }
 .q-tile-pic[data-state="loading"] > img { opacity: 0; }
+/* Mipmap preview: the low-quality copy and the picture share the zone; the picture fades in over it, then it hides. */
+.q-tile-pic > img { grid-area: 1 / 1; }
+.q-tile-pic[data-state="preview"] > img:not(.q-tile-preview) { opacity: 0; }
+.q-tile-pic[data-state="ready"] > img.q-tile-preview { visibility: hidden; transition: visibility 0s linear 200ms; }
 .q-tile-alt { padding: var(--q-space-2); font-size: 12px; color: var(--q-muted); text-align: center; overflow-wrap: anywhere; }
 .q-tile-count { position: absolute; top: var(--q-space-1); right: var(--q-space-1); min-width: 18px; padding: 0 6px; border-radius: var(--q-radius-pill); background: var(--q-raised); color: var(--q-quag-hi); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .q-tile-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--q-text); }
@@ -442,6 +446,10 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 /* TileGrid: tiles in rows, as many columns as fit (--q-tile-min set by the molecule); keyboard focus rings the selected tile */
 .q-tile-grid { list-style: none; margin: 0; padding: var(--q-space-1); box-sizing: border-box; width: 100%; min-width: 0; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--q-tile-min, 150px), 100%), 1fr)); gap: var(--q-space-3); overflow-y: auto; outline: none; }
 .q-tile-grid > li { min-width: 0; }
+/* Long sets stay smooth: tiles off screen skip style and layout (their size is remembered once seen). The selected tile
+   is exempt, since containment would clip its focus outline. */
+/* TileGrid keeps only the rows in view in the page; spacers span a whole row and stand in for the others. */
+.q-tile-spacer { grid-column: 1 / -1; list-style: none; }
 .q-tile-grid:focus-visible > li[aria-selected="true"] > .q-tile { outline: 2px solid var(--q-quag); outline-offset: 2px; }
 
 /* ═════════════ 3 · ELEMENTS (shared): molecules with a job. App-specific elements live in the app ═════════════ */

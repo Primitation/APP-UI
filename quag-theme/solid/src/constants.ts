@@ -38,6 +38,10 @@ export const BADGE_MAX = 99;
 /** ImageTile / TileGrid: default picture shape (CSS aspect-ratio) and the narrowest tile before a column drops. */
 export const TILE_RATIO = "3 / 4";
 export const TILE_MIN_PX = 150;
+/** TileGrid keeps only the rows in view in the page, plus this many above and below (smooth scrolling of long sets). */
+export const TILE_OVERSCAN_ROWS = 2;
+/** TileGrid: tiles drawn before the layout is measured (enough to fill a screen). */
+export const TILE_FIRST_PAINT = 60;
 /** Breadcrumbs: more parts than this collapse the middle to `…`. */
 export const BREADCRUMBS_MAX = 4;
 /** fmtNum: ≥ 100 no decimals, ≥ 10 one, else two (≤ 3 significant digits). */

@@ -162,7 +162,7 @@ something important use `TypeToConfirm`: type the name, the danger button stays 
 | Link / clickable text | underlined `QUAG` |
 | Search match / tag / badge | `GILL` |
 | Progress / gauge | `QUAG` fill on a `SURFACE` track. Put the numbers next to it, not on top |
-| Picture tile (cards, covers: `ImageTile`) | `SURFACE` box, picture, caption + `MUTED` sub; selected = `QUAG` border; count = badge in the corner; muted (e.g. not owned) = faded picture + `FAINT` text. In a terminal the picture zone shows the alt text |
+| Picture tile (cards, covers: `ImageTile`) | `SURFACE` box, picture, caption + `MUTED` sub; selected = `QUAG` border; count = badge in the corner; muted (e.g. not owned) = faded picture + `FAINT` text. Loading: shimmer, or a low-quality copy (mipmap `preview`) that the picture fades in over. In a terminal the picture zone shows the alt text |
 | Progress that moves by small amounts (download, copy) | `SmoothProgress`: fills in eighths of a cell (`█████▋`); on the desktop the fill glides |
 | Progress by known steps (deploy, install, wizard) | `StepProgress`: one segment per step, the current one filling, a failed step `ERR`. Say the step next to it: `Step 3 of 5 · Migrate` |
 | A button with keyboard focus | `▸` in its left padding, bold and underlined (same width). Enter presses it |

@@ -985,6 +985,8 @@ pub fn playhead(head: bool) -> Span<'static> {
 /// One picture with its caption: a playing card, a cover, a thumbnail. A count sits on the top border
 /// (badge look, 0 hides it). Terminals can't always draw pictures, so the tile draws the picture zone with its
 /// `alt` text; an app that can draw images (ratatui-image) draws into [`ImageTile::picture_area`] afterwards.
+/// Such an app draws a small, low-quality copy first when it has one (a mipmap level), then the picture once it's
+/// loaded, like `preview` in quag-solid.
 /// States: normal · selected (Quag border when its grid has focus, `SURFACE` when not) · muted (faint: e.g. not
 /// owned) · disabled.
 #[derive(Clone, Debug, Default)]

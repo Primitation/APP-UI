@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
-import { gridMove, ImageTile, TileGrid, type TileSpec } from "../src";
+import { consts, gridCols, gridMove, ImageTile, TileGrid, type TileSpec, visibleRows } from "../src";
 
 let dispose: (() => void) | undefined;
 afterEach(() => { dispose?.(); dispose = undefined; document.body.innerHTML = ""; });
@@ -55,11 +55,71 @@ describe("ImageTile", () => {
     expect(pic.getAttribute("data-state")).toBe("missing");
     expect(root.querySelector(".q-tile-alt")?.textContent).toBe("x");
   });
+  it("a preview shows while the picture loads, and stays if the picture breaks", () => {
+    const root = mount(() => <><ImageTile alt="a" src="big.png" preview="tiny.jpg" /><ImageTile alt="b" src="big.png" preview="tiny.jpg" /></>);
+    const [one, two] = [...root.querySelectorAll(".q-tile-pic")];
+    const imgs = (el: Element) => [...el.querySelectorAll("img")];
+    expect(imgs(one).map((i) => i.getAttribute("src"))).toEqual(["tiny.jpg", "big.png"]);
+    expect(imgs(one)[0].getAttribute("aria-hidden")).toBe("true");
+    imgs(one)[0].dispatchEvent(new Event("load"));
+    expect(one.getAttribute("data-state")).toBe("preview");
+    imgs(one)[1].dispatchEvent(new Event("load"));
+    expect(one.getAttribute("data-state")).toBe("ready");
+    // Picture first, preview late: stays ready.
+    imgs(two)[1].dispatchEvent(new Event("load"));
+    imgs(two)[0].dispatchEvent(new Event("load"));
+    expect(two.getAttribute("data-state")).toBe("ready");
+    const three = mount(() => <ImageTile alt="c" src="gone.png" preview="tiny.jpg" />).querySelector(".q-tile-pic")!;
+    imgs(three)[0].dispatchEvent(new Event("load"));
+    imgs(three)[1].dispatchEvent(new Event("error"));
+    expect(three.getAttribute("data-state")).toBe("preview");
+    expect(three.querySelector(".q-tile-alt")).toBeNull();
+  });
+  it("a new picture never shows the old one: fresh elements, back to loading", () => {
+    const [src, setSrc] = createSignal("a.png");
+    const [low, setLow] = createSignal("a-tiny.jpg");
+    const root = mount(() => <ImageTile alt="x" src={src()} preview={low()} />);
+    const pic = root.querySelector(".q-tile-pic")!;
+    const before = [...pic.querySelectorAll("img")];
+    before.forEach((i) => i.dispatchEvent(new Event("load")));
+    expect(pic.getAttribute("data-state")).toBe("ready");
+    setSrc("b.png"); setLow("b-tiny.jpg");
+    const after = [...pic.querySelectorAll("img")];
+    expect(pic.getAttribute("data-state")).toBe("loading");
+    expect(after.map((i) => i.getAttribute("src"))).toEqual(["b-tiny.jpg", "b.png"]);
+    expect(after.some((i) => before.includes(i))).toBe(false);
+    before[1].dispatchEvent(new Event("load")); // a late event from the old picture changes nothing
+    expect(pic.getAttribute("data-state")).toBe("loading");
+  });
   it("disabled doesn't click", () => {
     let clicks = 0;
     const root = mount(() => <ImageTile alt="x" disabled onClick={() => clicks++} />);
     (root.querySelector(".q-tile") as HTMLElement).click();
     expect(clicks).toBe(0);
+  });
+});
+
+describe("TileGrid windowing", () => {
+  it("columns: as many as auto-fill fits", () => {
+    expect(gridCols(1000, 140, 12)).toBe(6); // 6×140 + 5×12 = 900 ≤ 1000; 7 would need 1052
+    expect(gridCols(1052, 140, 12)).toBe(7);
+    expect(gridCols(100, 140, 12)).toBe(1); // narrower than one tile: one column
+    expect(gridCols(0, 140, 12)).toBe(1);
+  });
+  it("rows in view plus overscan, clamped to the grid", () => {
+    const o = { height: 600, rowStep: 200, rows: 50, overscan: 2 };
+    expect(visibleRows({ ...o, top: 0 })).toEqual([0, 5]);
+    expect(visibleRows({ ...o, top: 1000 })).toEqual([3, 10]);
+    expect(visibleRows({ ...o, top: -300 })).toEqual([0, 4]); // grid still below the view's top
+    expect(visibleRows({ ...o, top: 9800 })).toEqual([47, 50]);
+    expect(visibleRows({ ...o, top: 99999 })).toEqual([50, 50]);
+    expect(visibleRows({ ...o, top: 0, rowStep: 0 })).toEqual([0, 50]); // not measured: everything
+  });
+  it("before the layout is measured, only the first tiles are drawn", () => {
+    const many: TileSpec[] = Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, alt: `${i}` }));
+    const root = mount(() => <TileGrid tiles={many} />);
+    expect(root.querySelectorAll("li[role=option]").length).toBe(consts.TILE_FIRST_PAINT);
+    expect(root.querySelector("li[role=option]")?.getAttribute("aria-setsize")).toBe("300");
   });
 });
 
