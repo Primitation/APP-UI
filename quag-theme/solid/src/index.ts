@@ -9,6 +9,7 @@
  *   elements   AppHeader StatusBar EmptyState ErrorState ConfirmDialog Toast CommandPalette HelpOverlay LogViewer (shared)
  *   ui         AppShell PageHead Layout Split
  *   keymap     Keymap useKeymap createPageKeys
+ *   images     createImageLoader (pictures decoded in a worker, for ImageTile / TileGrid `loader`)
  *   fmt        bytes bytesOf age uptime (as `fmt.bytes(…)`)
  */
 export * from "./atoms";
@@ -16,6 +17,8 @@ export * from "./molecules";
 export * from "./elements";
 export * from "./ui";
 export * from "./keymap";
+export * from "./imageLoader";
+export * from "./text";
 export * as fmt from "./fmt";
 export * as consts from "./constants";
 export * from "./game";

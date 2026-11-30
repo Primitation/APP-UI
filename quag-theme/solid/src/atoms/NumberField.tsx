@@ -1,5 +1,6 @@
 import { CLICK_SLOP_PX, DRAG_PX_PER_STEP, SHIFT_STEP_MULT } from "../constants";
 import { createSignal } from "solid-js";
+import { qt } from "../text";
 
 export interface NumberFieldProps {
   value: number;
@@ -28,7 +29,7 @@ export function NumberField(props: NumberFieldProps) {
   const text = () => props.value.toFixed(props.decimals ?? 0);
   return (
     <span class={`q-number${props.invalid ? " is-invalid" : ""}`}>
-      <button type="button" tabIndex={-1} aria-label="Decrease" disabled={props.disabled || props.value <= (props.min ?? -Infinity)} onClick={() => set(props.value - step())}>◂</button>
+      <button type="button" tabIndex={-1} aria-label={qt.decrease} disabled={props.disabled || props.value <= (props.min ?? -Infinity)} onClick={() => set(props.value - step())}>◂</button>
       <input
         id={props.id}
         inputMode="decimal"
@@ -49,7 +50,7 @@ export function NumberField(props: NumberFieldProps) {
         onPointerUp={(e) => { const d = drag(); setDrag(null); if (d && Math.abs(e.clientX - d.x) < CLICK_SLOP_PX) e.currentTarget.focus(); }}
       />
       {props.unit && <span class="q-unit">{props.unit}</span>}
-      <button type="button" tabIndex={-1} aria-label="Increase" disabled={props.disabled || props.value >= (props.max ?? Infinity)} onClick={() => set(props.value + step())}>▸</button>
+      <button type="button" tabIndex={-1} aria-label={qt.increase} disabled={props.disabled || props.value >= (props.max ?? Infinity)} onClick={() => set(props.value + step())}>▸</button>
     </span>
   );
 }

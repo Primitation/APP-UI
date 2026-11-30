@@ -1,5 +1,6 @@
 import { SPLIT_MIN, SPLIT_STEP } from "../constants";
 import { createSignal, type JSX } from "solid-js";
+import { qt } from "../text";
 
 /**
  * UI · two resizable panes. Drag the handle, or focus it and use ←/→ (↑/↓ when stacked), 5 % per step.
@@ -31,7 +32,7 @@ export function Split(props: {
     <div class={`q-split ${props.vertical ? "is-vertical" : "is-horizontal"}`} ref={root} onPointerMove={move} onPointerUp={() => setDragging(false)}>
       <div class="q-pane" style={{ flex: `${props.ratio} 1 0` }}>{props.first}</div>
       <div class={`q-split-handle ${props.vertical ? "is-vertical" : "is-horizontal"}${dragging() ? " is-dragging" : ""}`}
-        role="separator" aria-orientation={props.vertical ? "vertical" : "horizontal"} aria-label={props.label ?? "Resize"}
+        role="separator" aria-orientation={props.vertical ? "vertical" : "horizontal"} aria-label={props.label ?? qt.resize}
         aria-valuenow={Math.round(props.ratio * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
         onPointerDown={(e) => { setDragging(true); e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerUp={() => setDragging(false)} onKeyDown={key} />

@@ -1,5 +1,6 @@
 import { COPIED_MS, MASK, SECRET_MASK_MAX, SECRET_TAIL } from "../constants";
 import { createSignal, createEffect, on } from "solid-js";
+import { qt } from "../text";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -23,10 +24,10 @@ export function SecretField(props: { value: string; label?: string; shown?: bool
     setTimeout(() => setCopied(false), COPIED_MS);
   };
   return (
-    <div class={`q-secret${shown() ? " is-revealed" : ""}`} role="group" aria-label={props.label ?? "Secret"}>
+    <div class={`q-secret${shown() ? " is-revealed" : ""}`} role="group" aria-label={props.label ?? qt.secret}>
       <code>{shown() ? props.value : masked()}</code>
-      <button type="button" onClick={() => setShown(!shown())} aria-pressed={shown()}>{shown() ? "Hide" : "Show"}</button>
-      <button type="button" onClick={copy}>{copied() ? "Copied" : "Copy"}</button>
+      <button type="button" onClick={() => setShown(!shown())} aria-pressed={shown()}>{shown() ? qt.hide : qt.show}</button>
+      <button type="button" onClick={copy}>{copied() ? qt.copied : qt.copy}</button>
     </div>
   );
 }

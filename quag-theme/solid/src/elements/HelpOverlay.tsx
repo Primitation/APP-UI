@@ -1,6 +1,7 @@
 import { For, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Kbd } from "../atoms";
+import { qt } from "../text";
 
 export type KeyGroup = [title: string, keys: [key: string, what: string][]];
 
@@ -20,8 +21,8 @@ function HelpBody(props: { groups: KeyGroup[]; onClose: () => void }) {
   onCleanup(() => document.removeEventListener("keydown", onKey));
   return (
     <div class="q-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div class="q-dialog" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" style={{ width: "min(640px, 92vw)" }}>
-        <h2 style={{ "margin-bottom": "16px" }}>Keys</h2>
+      <div class="q-dialog" role="dialog" aria-modal="true" aria-label={qt.keyboardShortcuts} style={{ width: "min(640px, 92vw)" }}>
+        <h2 style={{ "margin-bottom": "16px" }}>{qt.keys}</h2>
         <div class="q-help-grid">
           <For each={props.groups}>
             {([title, keys]) => (

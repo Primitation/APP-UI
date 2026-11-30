@@ -2,6 +2,7 @@ import { LOG_INITIAL_HEIGHT, LOG_OVERSCAN_ABOVE, LOG_OVERSCAN_BELOW, LOG_ROW_PX 
 import { createEffect, createMemo, createSignal, For, on } from "solid-js";
 import { Mark, Status, type StatusKind, Text } from "../atoms";
 import { SearchBar } from "../molecules";
+import { qt } from "../text";
 
 export interface LogEntry { time: string; kind: StatusKind; message: string }
 
@@ -32,7 +33,7 @@ export function LogViewer(props: { lines: LogEntry[]; only?: StatusKind[] }) {
   return (
     <div class="q-log">
       <div class="q-log-head">
-        <SearchBar value={filter()} onValue={setFilter} placeholder="Filter…" />
+        <SearchBar value={filter()} onValue={setFilter} placeholder={qt.filterPlaceholder} />
         <span class="count">{shown().length.toLocaleString()} / {props.lines.length.toLocaleString()} lines</span>
         <button type="button" class="q-btn q-ghost" aria-pressed={follow()} onClick={() => { setFollow(true); body.scrollTop = body.scrollHeight; }}>
           {follow() ? "● following" : "↓ follow"}

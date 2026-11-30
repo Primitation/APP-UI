@@ -161,7 +161,7 @@ impl Widget for ErrorState<'_> {
             .alignment(Alignment::Center)
             .render(t, buf);
         Line::from(atoms::label(self.why, Tone::Muted)).alignment(Alignment::Center).render(d, buf);
-        let btn = Button::new("Retry").focused(self.retry_focused);
+        let btn = Button::new(crate::text::qt().retry).focused(self.retry_focused);
         let w = btn.width();
         btn.render(Rect { x: b.x + b.width.saturating_sub(w) / 2, width: w.min(b.width), ..b }, buf);
     }
@@ -217,7 +217,7 @@ impl CommandPalette<'_> {
 impl Widget for CommandPalette<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         Clear.render(area, buf);
-        let block = atoms::popup("Commands");
+        let block = atoms::popup(crate::text::qt().commands);
         let inner = block.inner(area);
         block.render(area, buf);
         let [search, _, list] = Layout::vertical([Constraint::Length(1), Constraint::Length(1), Constraint::Min(0)]).areas(inner);
@@ -272,7 +272,7 @@ pub fn wrap_words(text: &str, w: usize) -> Vec<String> {
 impl Widget for HelpOverlay<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         Clear.render(area, buf);
-        let block = atoms::popup("Keys");
+        let block = atoms::popup(crate::text::qt().keys);
         let inner = block.inner(area);
         block.render(area, buf);
         let kw = self.key_cols();
@@ -406,7 +406,7 @@ impl Widget for TypeToConfirm<'_> {
         Line::from(vec![atoms::label("Type ", Tone::Muted), atoms::kbd(self.name), atoms::label(" to confirm:", Tone::Muted)]).render(l, buf);
         atoms::Input::new(self.typed).focused(true).invalid(!self.typed.is_empty() && !self.name.starts_with(self.typed)).render(i, buf);
         let ok = self.matches();
-        ButtonGroup::new(vec![Button::new(self.confirm).danger().disabled(!ok), Button::new("Cancel")]).render(b, buf);
+        ButtonGroup::new(vec![Button::new(self.confirm).danger().disabled(!ok), Button::new(crate::text::qt().cancel)]).render(b, buf);
     }
 }
 
@@ -473,11 +473,11 @@ impl Widget for RunProgress<'_> {
         StepList { steps: self.steps, inline: true, tick: self.tick }.render(steps, buf);
         LogViewer { title: "Output", lines: self.output, filter: "", filter_focused: false, follow: true, scroll: 0, focused: false, only: None }.render(out, buf);
         let buttons = if failed {
-            vec![Button::new("Retry").primary(), Button::new("Roll back")]
+            vec![Button::new(crate::text::qt().retry).primary(), Button::new(crate::text::qt().roll_back)]
         } else if finished {
-            vec![Button::new("Close").primary()]
+            vec![Button::new(crate::text::qt().close).primary()]
         } else {
-            vec![Button::new("Cancel")]
+            vec![Button::new(crate::text::qt().cancel)]
         };
         let mut l = vec![];
         if failed { l.push(atoms::status_label("failed", Status::Err)) } else if finished { l.push(atoms::status_label("done", Status::Ok)) } else { l.extend([atoms::spinner(self.tick), atoms::label(" running", Tone::Muted)]) }

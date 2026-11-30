@@ -2,6 +2,7 @@ import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Input, Kbd } from "../atoms";
 import { ButtonGroup } from "../molecules";
+import { qt } from "../text";
 
 /**
  * ELEMENT (shared) · for actions that can't be undone on something important (delete a server, revoke a key):
@@ -34,7 +35,7 @@ function Body(props: { title: string; message: string; name: string; confirmLabe
         <Input value={typed()} onValue={setTyped} invalid={typed() !== "" && !props.name.startsWith(typed())} aria-label={`Type ${props.name} to confirm`} />
         <div style={{ "margin-top": "24px" }}>
           <ButtonGroup align="end" buttons={[
-            { label: "Cancel", kind: "ghost", onClick: props.onCancel },
+            { label: qt.cancel, kind: "ghost", onClick: props.onCancel },
             { label: props.confirmLabel, kind: "danger", onClick: props.onConfirm, disabled: !ok() },
           ]} />
         </div>

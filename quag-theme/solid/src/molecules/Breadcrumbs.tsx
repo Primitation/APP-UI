@@ -1,5 +1,6 @@
 import { BREADCRUMBS_MAX } from "../constants";
 import { For } from "solid-js";
+import { qt } from "../text";
 
 /** MOLECULE · where you are. Over `max` crumbs, the middle collapses to … (first and last always stay). */
 export function Breadcrumbs(props: { path: string[]; max?: number; onSelect?: (i: number) => void }) {
@@ -9,7 +10,7 @@ export function Breadcrumbs(props: { path: string[]; max?: number; onSelect?: (i
     return p.length <= max ? p : [p[0], { label: "…", i: -1 }, ...p.slice(p.length - (max - 2))];
   };
   return (
-    <nav aria-label="Breadcrumbs">
+    <nav aria-label={qt.breadcrumbs}>
       <ol class="q-crumbs" style={{ margin: 0, padding: 0 }}>
         <For each={shown()}>
           {(c) => (

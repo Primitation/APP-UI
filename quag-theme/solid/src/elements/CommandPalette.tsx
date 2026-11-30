@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { Menu, type MenuItem, SearchBar } from "../molecules";
+import { qt } from "../text";
 
 /** ELEMENT (shared) · Ctrl+K: every action of the app by name. ↑↓ move, Enter runs, Esc closes. */
 export function CommandPalette(props: { open: boolean; items: MenuItem[]; onClose: () => void }) {
@@ -27,10 +28,10 @@ function PaletteBody(props: { items: MenuItem[]; onClose: () => void }) {
   onCleanup(() => document.removeEventListener("keydown", onKey));
   return (
     <div class="q-backdrop is-top" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div class="q-palette" role="dialog" aria-modal="true" aria-label="Commands" ref={root}>
-        <SearchBar value={q()} onValue={(v) => { setQ(v); setActive(0); }} placeholder="Type a command…" shortcut="Ctrl K" />
+      <div class="q-palette" role="dialog" aria-modal="true" aria-label={qt.commands} ref={root}>
+        <SearchBar value={q()} onValue={(v) => { setQ(v); setActive(0); }} placeholder={qt.commandPlaceholder} shortcut="Ctrl K" />
         <Show when={shown().length} fallback={<div class="q-empty-line">No command matches.</div>}>
-          <Menu bare items={shown().map((i) => ({ ...i, onSelect: () => run(i) }))} active={active()} label="Commands" />
+          <Menu bare items={shown().map((i) => ({ ...i, onSelect: () => run(i) }))} active={active()} label={qt.commands} />
         </Show>
       </div>
     </div>

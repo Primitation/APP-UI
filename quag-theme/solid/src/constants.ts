@@ -42,6 +42,11 @@ export const TILE_MIN_PX = 150;
 export const TILE_OVERSCAN_ROWS = 2;
 /** TileGrid: tiles drawn before the layout is measured (enough to fill a screen). */
 export const TILE_FIRST_PAINT = 60;
+/** createImageLoader: pictures the worker decodes at once, finished bitmaps kept, and the width step they're
+ *  decoded at (rounded up, so a slightly resized tile reuses its bitmap). */
+export const IMAGE_IN_FLIGHT = 6;
+export const IMAGE_CACHE_BITMAPS = 400;
+export const IMAGE_WIDTH_STEP = 32;
 /** Breadcrumbs: more parts than this collapse the middle to `…`. */
 export const BREADCRUMBS_MAX = 4;
 /** fmtNum: ≥ 100 no decimals, ≥ 10 one, else two (≤ 3 significant digits). */

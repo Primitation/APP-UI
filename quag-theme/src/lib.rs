@@ -22,6 +22,7 @@ pub mod elements;
 pub mod fmt;
 pub mod keymap;
 pub mod molecules;
+pub mod text;
 pub mod ui;
 
 #[cfg(feature = "mascot")]

@@ -7,6 +7,7 @@ import { createSignal, onCleanup, onMount } from "solid-js";
 import { CommandPalette } from "./elements/CommandPalette";
 import { HelpOverlay, type KeyGroup } from "./elements/HelpOverlay";
 import type { MenuItem } from "./molecules/Menu";
+import { qt } from "./text";
 
 export interface Binding {
   /** Displayed key(s), space-separated alternatives: "Ctrl K", "↑ ↓", "Del". */
@@ -84,9 +85,9 @@ export function createPageKeys(bindings: Binding[]) {
   const [help, setHelp] = createSignal(false);
   const keymap = new Keymap([
     ...bindings,
-    { key: "Ctrl K", what: "commands", group: "App", hint: "commands", match: ["ctrl+k"], run: () => setPalette(true) },
-    { key: "?", what: "this help", group: "App", hint: "keys", command: "Show keys", match: ["?"], run: () => setHelp(true) },
-    { key: "Esc", what: "close / back", group: "App" },
+    { key: "Ctrl K", what: qt.keyCommands, group: qt.appGroup, hint: qt.keyCommands, match: ["ctrl+k"], run: () => setPalette(true) },
+    { key: "?", what: qt.keyHelp, group: qt.appGroup, hint: qt.keys.toLowerCase(), command: qt.keyHelpCommand, match: ["?"], run: () => setHelp(true) },
+    { key: qt.keyEsc, what: qt.keyBack, group: qt.appGroup },
   ]);
   useKeymap(() => keymap);
   const overlays = (

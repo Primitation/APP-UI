@@ -1,5 +1,6 @@
 import { BADGE_MAX } from "../constants";
 import { type JSX, Show, For } from "solid-js";
+import { qt } from "../text";
 
 /** The four status kinds. Only for real states; never decoration. */
 export type StatusKind = "ok" | "warn" | "err" | "info";
@@ -53,7 +54,7 @@ export function StepProgress(props: { total: number; done: number; current?: num
 
 /** ATOM · spinner (with a text label next to it: "Loading…"). */
 export function Spinner() {
-  return <span class="q-spinner" role="status" aria-label="Loading" />;
+  return <span class="q-spinner" role="status" aria-label={qt.loading} />;
 }
 
 /** ATOM · divider line. */

@@ -986,7 +986,9 @@ pub fn playhead(head: bool) -> Span<'static> {
 /// (badge look, 0 hides it). Terminals can't always draw pictures, so the tile draws the picture zone with its
 /// `alt` text; an app that can draw images (ratatui-image) draws into [`ImageTile::picture_area`] afterwards.
 /// Such an app draws a small, low-quality copy first when it has one (a mipmap level), then the picture once it's
-/// loaded, like `preview` in quag-solid.
+/// loaded, like `preview` in quag-solid, and decodes pictures off the UI thread (like quag-solid's `createImageLoader`).
+/// quag-solid tiles can also show a `− n +` bar on hover (`onMore`/`onLess`) for mouse-only use; a terminal has the
+/// keys for that (+ / −), so the TUI tile has no bar.
 /// States: normal · selected (Quag border when its grid has focus, `SURFACE` when not) · muted (faint: e.g. not
 /// owned) · disabled.
 #[derive(Clone, Debug, Default)]

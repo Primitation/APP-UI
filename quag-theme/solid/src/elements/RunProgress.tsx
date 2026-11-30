@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { Spinner, Status, Text } from "../atoms";
 import { ButtonGroup, type StepSpec, StepList } from "../molecules";
 import { type LogEntry, LogViewer } from "./LogViewer";
+import { qt } from "../text";
 
 /**
  * ELEMENT (shared) · a running job (deploy, backup, migration): steps, its live output, then Cancel or Retry.
@@ -20,8 +21,8 @@ export function RunProgress(props: { steps: StepSpec[]; output: LogEntry[]; onCa
         </Show>
         <span style={{ "margin-left": "auto" }}>
           <ButtonGroup align="end" buttons={failed()
-            ? [{ label: "Roll back", onClick: props.onRollback }, { label: "Retry", kind: "primary", onClick: props.onRetry }]
-            : finished() ? [{ label: "Close", kind: "primary", onClick: props.onClose }] : [{ label: "Cancel", onClick: props.onCancel }]} />
+            ? [{ label: qt.rollBack, onClick: props.onRollback }, { label: qt.retry, kind: "primary", onClick: props.onRetry }]
+            : finished() ? [{ label: qt.close, kind: "primary", onClick: props.onClose }] : [{ label: qt.cancel, onClick: props.onCancel }]} />
         </span>
       </footer>
     </div>

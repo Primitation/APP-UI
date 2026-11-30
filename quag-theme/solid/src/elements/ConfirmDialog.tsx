@@ -1,6 +1,7 @@
 import { onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { ButtonGroup } from "../molecules";
+import { qt } from "../text";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -41,7 +42,7 @@ function DialogBody(props: ConfirmDialogProps) {
           <ButtonGroup
             align="end"
             buttons={[
-              { label: props.cancelLabel ?? "Cancel", kind: "ghost", onClick: props.onCancel },
+              { label: props.cancelLabel ?? qt.cancel, kind: "ghost", onClick: props.onCancel },
               { label: props.confirmLabel, kind: props.danger ? "danger" : "primary", onClick: props.onConfirm },
             ]}
           />
