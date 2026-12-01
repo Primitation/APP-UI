@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { render } from "solid-js/web";
-import { createImageLoader, ImageTile, type ImageLoader } from "../src";
+import { createImageLoader, ImageTile, type ImageLoader, PictureViewer } from "../src";
 
 /** A worker stand-in: records the jobs it gets; the test answers them. */
 class FakeWorker {
@@ -153,5 +153,29 @@ describe("ImageTile special copies and sheen", () => {
     render(() => <ImageTile alt="y" />, b);
     expect(a.querySelector(".q-tile-sheen")).not.toBeNull();
     expect(b.querySelector(".q-tile-sheen")).toBeNull();
+  });
+});
+
+describe("PictureViewer", () => {
+  it("shows the picture over the page; a click or Esc closes it", () => {
+    let closed = 0;
+    const dispose = render(() => <PictureViewer open src="a.png" alt="Ahri" ratio="63 / 88" onClose={() => closed++} />, document.createElement("div"));
+    const img = document.querySelector(".q-viewer img") as HTMLImageElement;
+    expect(img?.getAttribute("src")).toBe("a.png");
+    expect(document.querySelector(".q-viewer-pic.is-fit")).not.toBeNull();
+    (document.querySelector(".q-viewer") as HTMLElement).click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(closed).toBe(2);
+    dispose();
+    expect(document.querySelector(".q-viewer")).toBeNull();
+  });
+  it("a click on a zoomable tile's picture zooms, not selects", () => {
+    let zoom = 0, pick = 0;
+    const root = document.body.appendChild(document.createElement("div"));
+    const dispose = render(() => <ImageTile alt="x" onZoom={() => zoom++} onClick={() => pick++} />, root);
+    (root.querySelector(".q-tile-pic") as HTMLElement).click();
+    expect([zoom, pick]).toEqual([1, 0]);
+    expect(root.querySelector(".q-tile.is-zoomable")).not.toBeNull();
+    dispose(); root.remove();
   });
 });

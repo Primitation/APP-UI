@@ -10,3 +10,4 @@ export * from "./LogViewer";
 export * from "./TypeToConfirm";
 export * from "./DiffView";
 export * from "./RunProgress";
+export * from "./PictureViewer";

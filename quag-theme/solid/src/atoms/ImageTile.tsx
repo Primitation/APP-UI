@@ -28,6 +28,8 @@ export interface ImageTileProps {
   special?: number;
   /** A light, still sheen over the picture: e.g. a foil card shown big. */
   sheen?: boolean;
+  /** A click on the picture shows it bigger (zoom-in pointer): open a `PictureViewer`. */
+  onZoom?: () => void;
   /** CSS aspect-ratio of the picture, e.g. "63 / 88" for a playing card. */
   ratio?: string;
   selected?: boolean;
@@ -61,13 +63,14 @@ export function ImageTile(props: ImageTileProps) {
   const broken = () => setPic((p) => (p === "preview" ? "preview" : "missing"));
   const special = () => props.special ?? 0;
   const cls = () =>
-    `q-tile${props.selected ? " is-selected" : ""}${special() > 0 ? " is-special" : ""}${props.muted ? " is-muted" : ""}${props.disabled ? " is-disabled" : ""}`;
+    `q-tile${props.selected ? " is-selected" : ""}${special() > 0 ? " is-special" : ""}${props.onZoom ? " is-zoomable" : ""}${props.muted ? " is-muted" : ""}${props.disabled ? " is-disabled" : ""}`;
   const count = () => props.count ?? 0;
   const capped = (n: number) => (n > BADGE_MAX ? `${BADGE_MAX}+` : String(n));
   return (
     <div class={cls()} aria-disabled={props.disabled || undefined} onClick={() => !props.disabled && props.onClick?.()}
       onDblClick={() => !props.disabled && props.onDblClick?.()}>
-      <div class="q-tile-pic" data-state={pic()} style={{ "aspect-ratio": props.ratio ?? TILE_RATIO }}>
+      <div class="q-tile-pic" data-state={pic()} style={{ "aspect-ratio": props.ratio ?? TILE_RATIO }}
+        onClick={(e) => { if (props.onZoom && !props.disabled) { e.stopPropagation(); props.onZoom(); } }}>
         <Show when={props.src && pic() !== "missing"} fallback={<span class="q-tile-alt">{props.alt}</span>}>
           {/* New elements for each picture: a browser keeps showing an <img>'s old picture (and may still report its
               load) after its src changes, so the last card would show until the next one arrived. */}
