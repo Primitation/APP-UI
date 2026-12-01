@@ -19,6 +19,7 @@ export * from "./ui";
 export * from "./keymap";
 export * from "./imageLoader";
 export * from "./text";
+export * from "./media";
 export * as fmt from "./fmt";
 export * as consts from "./constants";
 export * from "./game";

@@ -8,8 +8,8 @@ export function AppHeader(props: { app: string; location?: string; env?: Env; ch
     <header class="q-topbar">
       <span class="q-brand" style={{ padding: 0 }}>{props.app}</span>
       <Show when={props.env}>{(e) => <EnvTag env={e()} />}</Show>
-      <Show when={props.location}><span class="q-t-muted">{props.location}</span></Show>
-      <div style={{ "margin-left": "auto", display: "flex", "align-items": "center", gap: "16px" }}>{props.children}</div>
+      <Show when={props.location}><span class="q-t-muted q-topbar-where">{props.location}</span></Show>
+      <div class="q-topbar-tools">{props.children}</div>
     </header>
   );
 }

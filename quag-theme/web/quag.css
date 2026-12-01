@@ -285,6 +285,7 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 /* ImageTile: one picture + caption (cards, covers). Selected = Quag border; muted = faded (e.g. not owned) */
 .q-tile { display: flex; flex-direction: column; gap: var(--q-space-1); min-width: 0; padding: var(--q-space-2); background: var(--q-surface); border: 1px solid var(--q-border); border-radius: var(--q-radius-lg); cursor: pointer; user-select: none; transition: background var(--q-ease), border-color var(--q-ease); }
 .q-tile:hover { background: var(--q-raised); }
+.q-tile.is-special { border-color: var(--q-gill-deep); }
 .q-tile.is-selected { background: var(--q-raised); border-color: var(--q-quag); }
 .q-tile-pic { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: var(--q-radius); background: var(--q-bg); }
 .q-tile-pic > img, .q-tile-pic > canvas { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity var(--q-ease); }
@@ -296,6 +297,11 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-tile-pic[data-state="ready"] > img.q-tile-preview { visibility: hidden; transition: visibility 0s linear 200ms; }
 .q-tile-alt { padding: var(--q-space-2); font-size: 12px; color: var(--q-muted); text-align: center; overflow-wrap: anywhere; }
 .q-tile-count { position: absolute; top: var(--q-space-1); right: var(--q-space-1); min-width: 18px; padding: 0 6px; border-radius: var(--q-radius-pill); background: var(--q-raised); color: var(--q-quag-hi); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.q-tile-special { color: var(--q-gill); }
+/* A still sheen (e.g. foil): light bands of the accents, over the picture, under the badge and the − n + bar. */
+.q-tile-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(125deg, transparent 18%, color-mix(in srgb, var(--q-quag-hi) 22%, transparent) 34%,
+    color-mix(in srgb, var(--q-gill) 26%, transparent) 48%, color-mix(in srgb, var(--q-quag) 18%, transparent) 60%, transparent 78%); }
 .q-tile-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--q-text); }
 .q-tile.is-selected .q-tile-caption { color: var(--q-quag-hi); font-weight: 600; }
 .q-tile-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--q-muted); font-variant-numeric: tabular-nums; }
@@ -507,7 +513,13 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-runprog > footer { display: flex; align-items: center; gap: var(--q-space-3); }
 
 /* ═════════════ 4 · UI: page skeleton. Pages place elements in these zones ═════════════ */
-.q-app { display: grid; grid-template: "side top" auto "side main" 1fr "side status" auto / 232px 1fr; height: 100vh; }
+.q-app { display: grid; grid-template: "side top" auto "side main" 1fr "side status" auto / 232px 1fr; height: 100vh; height: 100dvh; }
+.q-topbar-tools { margin-left: auto; display: flex; align-items: center; gap: var(--q-space-4); min-width: 0; }
+/* Narrow-screen parts, hidden until a breakpoint needs them */
+.q-nav-toggle, .q-inspector-close, .q-scrim { display: none; }
+.q-nav-toggle, .q-inspector-close { width: 40px; height: 40px; border: 1px solid var(--q-border); border-radius: var(--q-radius-sm); background: var(--q-surface); color: var(--q-text); font-size: 18px; cursor: pointer; }
+.q-inspector-close { float: right; margin: 0 0 var(--q-space-2) var(--q-space-2); }
+.q-scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }
 .q-sidebar { grid-area: side; background: var(--q-surface); border-right: 1px solid var(--q-border); padding: var(--q-space-3); display: flex; flex-direction: column; gap: var(--q-space-1); overflow: auto; }
 .q-main { grid-area: main; overflow: auto; padding: var(--q-space-5); }
 
@@ -516,7 +528,7 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-app.no-nav.has-inspector { grid-template-columns: 0 1fr 320px; }
 .q-app.no-nav > .q-sidebar { display: none; }
 .q-inspector { grid-area: insp; overflow: auto; padding: var(--q-space-5) var(--q-space-4); border-left: 1px solid var(--q-border); background: var(--q-bg); }
-.q-page-head { display: flex; align-items: center; gap: var(--q-space-3); margin-bottom: var(--q-space-4); }
+.q-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--q-space-3); margin-bottom: var(--q-space-4); }
 .q-page-head > h1 { margin-right: auto; }
 /* Page layouts (UI level) */
 .q-layout-form { max-width: 640px; }
@@ -539,12 +551,29 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
   .q-app.has-inspector { grid-template-columns: 232px 1fr 0; }
   .q-app.has-inspector > .q-inspector { display: none; }
   .q-app.has-inspector.is-inspector-open > .q-inspector { display: block; position: fixed; right: 0; top: 0; bottom: 0; width: 320px; box-shadow: var(--q-shadow-pop); z-index: 5; }
+  .q-app.is-inspector-open > .q-inspector > .q-inspector-close { display: block; }
+  .q-app.is-inspector-open > .q-scrim-insp { display: block; z-index: 4; }
 }
 @media (max-width: 959px) {
   .q-app, .q-app.has-inspector { grid-template-columns: 0 1fr 0; }
   .q-app > .q-sidebar { display: none; }
   .q-app.is-nav-open > .q-sidebar { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: 232px; z-index: 6; box-shadow: var(--q-shadow-pop); }
+  .q-app.is-nav-open > .q-scrim-nav { display: block; z-index: 5; }
+  .q-app:not(.no-nav) > .q-nav-toggle { display: block; position: fixed; top: var(--q-space-2); left: var(--q-space-2); z-index: 3; }
+  .q-app:not(.no-nav) > .q-topbar { padding-left: 56px; }
   .q-layout-dashboard, .q-layout-dashboard > .q-kpis { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 599px) {
+  .q-main { padding: var(--q-space-3); }
+  .q-topbar { gap: var(--q-space-2); padding-right: var(--q-space-3); }
+  .q-topbar-where { display: none; }
+  .q-app.has-inspector.is-inspector-open > .q-inspector { width: 100vw; }
+  .q-statusbar .q-hint { display: none; }
+}
+/* Touch screens: no keyboard hints, bigger targets */
+@media (hover: none) and (pointer: coarse) {
+  .q-statusbar .q-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js";
-import { BADGE_MAX, TILE_MIN_PX, TILE_RATIO } from "../constants";
+import { BADGE_MAX, SPECIAL_MARK, TILE_MIN_PX, TILE_RATIO } from "../constants";
 import type { ImageLoader } from "../imageLoader";
 
 export interface ImageTileProps {
@@ -21,6 +21,13 @@ export interface ImageTileProps {
   sub?: string;
   /** Badge in the corner (0 hides it, over BADGE_MAX shows `99+`). */
   count?: number;
+  /**
+   * How many of `count` are special (e.g. foil copies): the badge adds them, marked ("3 · 1✦"), and the tile gets a
+   * Gill edge. 0 or missing: nothing special.
+   */
+  special?: number;
+  /** A light, still sheen over the picture: e.g. a foil card shown big. */
+  sheen?: boolean;
   /** CSS aspect-ratio of the picture, e.g. "63 / 88" for a playing card. */
   ratio?: string;
   selected?: boolean;
@@ -52,9 +59,11 @@ export function ImageTile(props: ImageTileProps) {
   createEffect(on(() => props.src, (s) => setPic(s ? "loading" : "missing"), { defer: true }));
   // A broken picture over a good preview: keep the preview.
   const broken = () => setPic((p) => (p === "preview" ? "preview" : "missing"));
+  const special = () => props.special ?? 0;
   const cls = () =>
-    `q-tile${props.selected ? " is-selected" : ""}${props.muted ? " is-muted" : ""}${props.disabled ? " is-disabled" : ""}`;
+    `q-tile${props.selected ? " is-selected" : ""}${special() > 0 ? " is-special" : ""}${props.muted ? " is-muted" : ""}${props.disabled ? " is-disabled" : ""}`;
   const count = () => props.count ?? 0;
+  const capped = (n: number) => (n > BADGE_MAX ? `${BADGE_MAX}+` : String(n));
   return (
     <div class={cls()} aria-disabled={props.disabled || undefined} onClick={() => !props.disabled && props.onClick?.()}
       onDblClick={() => !props.disabled && props.onDblClick?.()}>
@@ -80,8 +89,12 @@ export function ImageTile(props: ImageTileProps) {
             )}
           </Show>
         </Show>
+        <Show when={props.sheen}><span class="q-tile-sheen" aria-hidden="true" /></Show>
         <Show when={count() > 0}>
-          <span class="q-tile-count" aria-label={`${count()}`}>{count() > BADGE_MAX ? `${BADGE_MAX}+` : count()}</span>
+          <span class="q-tile-count" aria-label={special() > 0 ? `${count()}, ${special()} ${SPECIAL_MARK}` : `${count()}`}>
+            {capped(count())}
+            <Show when={special() > 0}><span class="q-tile-special"> · {capped(special())}{SPECIAL_MARK}</span></Show>
+          </span>
         </Show>
         <Show when={(props.onMore || props.onLess) && !props.disabled}>
           {/* Its own clicks stay its own: they don't select or open the tile. */}

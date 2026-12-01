@@ -6,7 +6,7 @@ export interface QuagText {
   loading: string; secret: string; show: string; hide: string; copy: string; copied: string;
   cancel: string; retry: string; rollBack: string; close: string; decrease: string; increase: string;
   search: string; searchPlaceholder: string; filterPlaceholder: string; resize: string; breadcrumbs: string;
-  commands: string; commandPlaceholder: string; keyboardShortcuts: string; keys: string;
+  commands: string; commandPlaceholder: string; keyboardShortcuts: string; keys: string; menu: string;
   /** Built-in keys of every page (the help and the palette). */
   appGroup: string; keyCommands: string; keyHelp: string; keyHelpCommand: string; keyBack: string; keyEsc: string;
 }
@@ -15,7 +15,7 @@ const EN: QuagText = {
   loading: "Loading", secret: "Secret", show: "Show", hide: "Hide", copy: "Copy", copied: "Copied",
   cancel: "Cancel", retry: "Retry", rollBack: "Roll back", close: "Close", decrease: "Decrease", increase: "Increase",
   search: "Search", searchPlaceholder: "Search…", filterPlaceholder: "Filter…", resize: "Resize", breadcrumbs: "Breadcrumbs",
-  commands: "Commands", commandPlaceholder: "Type a command…", keyboardShortcuts: "Keyboard shortcuts", keys: "Keys",
+  commands: "Commands", commandPlaceholder: "Type a command…", keyboardShortcuts: "Keyboard shortcuts", keys: "Keys", menu: "Menu",
   appGroup: "App", keyCommands: "commands", keyHelp: "this help", keyHelpCommand: "Show keys", keyBack: "close / back", keyEsc: "Esc",
 };
 
@@ -24,7 +24,7 @@ export const QUAG_TEXT_FR: QuagText = {
   loading: "Chargement", secret: "Secret", show: "Afficher", hide: "Masquer", copy: "Copier", copied: "Copié",
   cancel: "Annuler", retry: "Réessayer", rollBack: "Revenir en arrière", close: "Fermer", decrease: "Diminuer", increase: "Augmenter",
   search: "Rechercher", searchPlaceholder: "Rechercher…", filterPlaceholder: "Filtrer…", resize: "Redimensionner", breadcrumbs: "Fil d’Ariane",
-  commands: "Commandes", commandPlaceholder: "Tapez une commande…", keyboardShortcuts: "Raccourcis clavier", keys: "Touches",
+  commands: "Commandes", commandPlaceholder: "Tapez une commande…", keyboardShortcuts: "Raccourcis clavier", keys: "Touches", menu: "Menu",
   appGroup: "App", keyCommands: "commandes", keyHelp: "cette aide", keyHelpCommand: "Voir les touches", keyBack: "fermer / retour", keyEsc: "Échap",
 };
 

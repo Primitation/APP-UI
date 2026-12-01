@@ -135,3 +135,23 @@ describe("ImageTile − n + bar", () => {
     expect(root3.querySelector(".q-tile-step")).toBeNull();
   });
 });
+
+describe("ImageTile special copies and sheen", () => {
+  it("adds the special share to the badge and marks the tile", () => {
+    const root = document.createElement("div");
+    render(() => <ImageTile alt="Ahri" count={3} special={1} />, root);
+    expect(root.querySelector(".q-tile-count")?.textContent).toBe("3 · 1✦");
+    expect(root.querySelector(".q-tile")?.classList.contains("is-special")).toBe(true);
+    const plain = document.createElement("div");
+    render(() => <ImageTile alt="Ahri" count={3} />, plain);
+    expect(plain.querySelector(".q-tile-count")?.textContent).toBe("3");
+    expect(plain.querySelector(".q-tile")?.classList.contains("is-special")).toBe(false);
+  });
+  it("draws a sheen only when asked", () => {
+    const a = document.createElement("div"), b = document.createElement("div");
+    render(() => <ImageTile alt="x" sheen />, a);
+    render(() => <ImageTile alt="y" />, b);
+    expect(a.querySelector(".q-tile-sheen")).not.toBeNull();
+    expect(b.querySelector(".q-tile-sheen")).toBeNull();
+  });
+});

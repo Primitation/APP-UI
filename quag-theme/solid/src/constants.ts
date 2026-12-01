@@ -35,6 +35,8 @@ export const DAY = 24 * HOUR;
 export const NOW_SECS = 5;
 /** Badge: counts above this show as `99+`. */
 export const BADGE_MAX = 99;
+/** Marks the special copies in a tile's badge ("3 · 1✦": 3 copies, 1 of them foil). */
+export const SPECIAL_MARK = "✦";
 /** ImageTile / TileGrid: default picture shape (CSS aspect-ratio) and the narrowest tile before a column drops. */
 export const TILE_RATIO = "3 / 4";
 export const TILE_MIN_PX = 150;

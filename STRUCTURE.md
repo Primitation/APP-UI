@@ -245,8 +245,12 @@ Toasts never take a key. Regression tests: `cargo test --examples` (Rust explore
 |---|---|---|
 | ≥ 120 cols | ≥ 1280px | nav · content · inspector |
 | 80–119 | 960–1279px | nav · content, inspector under (terminal) / drawer (desktop) |
-| 60–79 | < 960px | content only; nav and inspector open on demand |
-| < 60×20 | < 800×560 | "Window too small" (Focus layout) |
+| 60–79 | < 960px | content only; the nav opens from a ☰ button (closes once something is picked), the inspector as a drawer with ✕ (`onInspectorClose`) |
+| — | < 600px (phones) | as above; the inspector is a full-screen sheet, no keyboard hints; a page with two panes shows one at a time (`createMedia(PHONE)`) |
+| < 60×20 | < 800×560 | "Window too small" (Focus layout; desktop windows only, phones use the row above) |
+
+Touch screens (`isTouch()`: no hover) hide the keyboard hints, show a tile's − n + on the selected tile, and open a tile
+with a second tap (there is no double-click). Every action a key does needs a button or a tap on touch screens.
 
 Screenshots: `preview/pond-wide-140.png`, `pond-medium-100.png`, `pond-narrow-70.png`.
 

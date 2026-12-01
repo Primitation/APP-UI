@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { ImageTile, type ImageTileProps } from "../atoms";
 import { TILE_FIRST_PAINT, TILE_MIN_PX, TILE_OVERSCAN_ROWS } from "../constants";
+import { isTouch } from "../media";
 
 export type GridKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
 
@@ -167,7 +168,9 @@ export function TileGrid(props: {
           const i = () => range()[0] + k();
           return (
             <li id={id(t)} role="option" data-index={i()} aria-selected={i() === props.selected} aria-posinset={i() + 1} aria-setsize={props.tiles.length}>
-              <ImageTile {...t} selected={i() === props.selected} onClick={() => props.onSelect?.(i())}
+              <ImageTile {...t} selected={i() === props.selected}
+                // Touch screens have no double-click: tapping the selected tile again opens it.
+                onClick={() => (isTouch() && i() === props.selected ? props.onActivate?.(i()) : props.onSelect?.(i()))}
                 onDblClick={() => props.onActivate?.(i())} />
             </li>
           );

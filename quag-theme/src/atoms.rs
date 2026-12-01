@@ -376,6 +376,21 @@ impl Widget for Radio<'_> {
 // ───────────────────────────── Badge ─────────────────────────────
 
 /// A small count, e.g. unread items: ` 3 `. 0 renders nothing; 100+ shows `99+`.
+/// The mark of special copies in a tile's badge (quag-solid's `SPECIAL_MARK`).
+pub const SPECIAL_MARK: &str = "✦";
+
+/// A count badge with its special share: " 3 · 1✦ " (the share in Gill). No share: [`badge`].
+pub fn badge_special(count: usize, special: usize) -> Line<'static> {
+    if count == 0 { return Line::default(); }
+    if special == 0 { return Line::from(badge(count)); }
+    let cap = |n: usize| if n > 99 { "99+".to_string() } else { n.to_string() };
+    let bg = Style::new().bg(q::c(q::RAISED)).add_modifier(Modifier::BOLD);
+    Line::from(vec![
+        Span::styled(format!(" {}", cap(count)), bg.fg(q::c(q::QUAG_HI))),
+        Span::styled(format!(" · {}{SPECIAL_MARK} ", cap(special)), bg.fg(q::c(q::GILL))),
+    ])
+}
+
 pub fn badge(count: usize) -> Span<'static> {
     if count == 0 {
         return Span::raw("");
@@ -990,13 +1005,15 @@ pub fn playhead(head: bool) -> Span<'static> {
 /// quag-solid tiles can also show a `− n +` bar on hover (`onMore`/`onLess`) for mouse-only use; a terminal has the
 /// keys for that (+ / −), so the TUI tile has no bar.
 /// States: normal · selected (Quag border when its grid has focus, `SURFACE` when not) · muted (faint: e.g. not
-/// owned) · disabled.
+/// owned) · disabled. `special` copies (e.g. foil) show in the badge (" 3 · 1✦ ") and give the tile a `GILL_DEEP`
+/// border; quag-solid's `sheen` (a still sheen over the picture) has no terminal form.
 #[derive(Clone, Debug, Default)]
 pub struct ImageTile<'a> {
     pub caption: &'a str,
     pub sub: &'a str,
     pub alt: &'a str,
     pub count: usize,
+    pub special: usize,
     pub selected: bool,
     pub muted: bool,
     pub state: State,
@@ -1007,6 +1024,8 @@ impl<'a> ImageTile<'a> {
     pub fn sub(mut self, s: &'a str) -> Self { self.sub = s; self }
     pub fn alt(mut self, a: &'a str) -> Self { self.alt = a; self }
     pub fn count(mut self, n: usize) -> Self { self.count = n; self }
+    /// How many of `count` are special (e.g. foil).
+    pub fn special(mut self, n: usize) -> Self { self.special = n; self }
     pub fn selected(mut self, on: bool) -> Self { self.selected = on; self }
     pub fn muted(mut self, on: bool) -> Self { self.muted = on; self }
     pub fn focused(mut self, on: bool) -> Self { if on { self.state = State::Focused } self }
@@ -1039,11 +1058,11 @@ impl Widget for ImageTile<'_> {
         Block::new()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
-            .border_style(Style::new().fg(q::c(if lit { q::QUAG } else { q::BORDER })))
+            .border_style(Style::new().fg(q::c(if lit { q::QUAG } else if self.special > 0 { q::GILL_DEEP } else { q::BORDER })))
             .style(Style::new().bg(q::c(bg)))
             .render(area, buf);
 
-        let count = badge(self.count);
+        let count = badge_special(self.count, self.special);
         let cw = count.width() as u16;
         if cw > 0 && area.width >= cw + 4 {
             count.render(Rect::new(area.right() - cw - 2, area.y, cw, 1), buf);
@@ -1170,5 +1189,23 @@ mod tests {
             assert!(all.contains('A') || (w < 3 && all.contains('…')), "caption missing at {w}×{h}: {all:?}");
             assert_eq!(tile().picture_area(b.area).height, 0, "no picture at {w}×{h}");
         }
+    }
+
+    #[test]
+    fn image_tile_special_copies() {
+        use ratatui::buffer::Buffer;
+        let row = |b: &Buffer, y: u16| -> String { (0..b.area.width).map(|x| b[(x, y)].symbol().to_string()).collect() };
+        let mut b = Buffer::empty(Rect::new(0, 0, 20, 10));
+        ImageTile::new("Ahri").count(3).special(1).render(b.area, &mut b);
+        assert!(row(&b, 0).contains(" 3 · 1✦ "), "share in the badge: {:?}", row(&b, 0));
+        assert_eq!(b[(0, 0)].fg, q::c(q::GILL_DEEP), "special = Gill edge");
+        let at = row(&b, 0).find('✦').map(|i| row(&b, 0)[..i].chars().count() as u16).unwrap();
+        assert_eq!(b[(at, 0)].fg, q::c(q::GILL), "the share in Gill");
+        // Focused selection keeps its Quag border; no special copies: plain badge.
+        let mut b = Buffer::empty(Rect::new(0, 0, 20, 10));
+        ImageTile::new("Ahri").count(3).special(1).selected(true).focused(true).render(b.area, &mut b);
+        assert_eq!(b[(0, 0)].fg, q::c(q::QUAG));
+        assert_eq!(badge_special(3, 0).width(), badge(3).width());
+        assert_eq!(badge_special(0, 2).width(), 0, "no copies: no badge");
     }
 }
