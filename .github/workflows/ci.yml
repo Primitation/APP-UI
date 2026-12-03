@@ -168,6 +168,13 @@ jobs:
         run: |
           python -m venv /tmp/qt && /tmp/qt/bin/pip install -q "$(ls wheelhouse/*.whl)[qt]" pytest
           /tmp/qt/bin/python -I -m pytest -q -p no:cacheprovider tests
+      - name: The Python templates build and pass their tests (in place, quag from this checkout)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -q uv
+          (cd templates/py-tui-app && uv run -q pytest -q -p no:cacheprovider)
+          (cd templates/py-qt-app && uv run -q pytest -q -p no:cacheprovider)
 
   python-windows:
     name: Python · core (Windows, MSVC)

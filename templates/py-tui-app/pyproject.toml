@@ -1,0 +1,28 @@
+[project]
+name = "my-tool"
+version = "0.1.0"
+description = "A Quag terminal app (Textual)."
+requires-python = ">=3.10"
+dependencies = [
+    # Inside APP-UI this is the local package (tool.uv.sources below); tools/new-app.sh pins a release here.
+    "quag[tui]",
+]
+
+[project.scripts]
+my-tool = "app.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv.sources]
+quag = { path = "../../quag-theme/python" }
+
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -55,6 +55,10 @@ class QuagPage(QWidget):
     def build(self, body: QVBoxLayout) -> None:
         """Adds the page's content."""
 
+    def first_focus(self) -> QWidget:
+        """What has the keyboard when the page opens (its main list, say). Default: the page itself."""
+        return self
+
     def status(self, message: str, status: Status | None = None) -> None:
         """Shows a message at the right of the status bar."""
         self.status_bar.set_message(message, status)
@@ -330,7 +334,7 @@ class QuagWindow(QMainWindow):
         self.setWindowTitle(page.APP)
         self.setCentralWidget(page)
         self.resize(*size)
-        page.setFocus()
+        page.first_focus().setFocus()
 
     def keyPressEvent(self, e) -> None:
         if self.page.handle_key(e):

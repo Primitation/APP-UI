@@ -30,3 +30,6 @@ quag-theme/python/wheelhouse/
 quag-theme/unreal/QuagStyle/Source/QuagStyle/Public/quag.h
 quag-theme/unreal/QuagStyle/Source/QuagStyle/Private/libquag/
 dist/
+
+# Python templates: built in place with uv (the lock names the local package)
+templates/py-*/uv.lock

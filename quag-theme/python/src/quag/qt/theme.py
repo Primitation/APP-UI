@@ -105,8 +105,8 @@ QLineEdit:focus {{ border-color: {P['QUAG']}; }}
 
 /* lists: selected = Raised + 3 px Quag bar + Quag Hi bold; hover = Raised */
 QListWidget {{ background: transparent; border: none; outline: none; }}
-QListWidget::item {{ padding: {s[2]}px {s[3]}px; border-radius: {r.RADIUS}px; color: {P['TEXT']};
-    border-left: {r.SELECTED_BAR}px solid transparent; }}
+QListWidget::item {{ padding: {s[2]}px {s[3]}px; border-radius: {r.RADIUS}px;
+    border-left: {r.SELECTED_BAR}px solid transparent; }}  /* text: the palette's Text, or the row's own (done = Faint) */
 QListWidget::item:hover {{ background: {P['RAISED']}; }}
 QListWidget::item:selected {{ background: {P['RAISED']}; color: {P['QUAG_HI']}; border-left-color: {P['QUAG']}; }}
 
