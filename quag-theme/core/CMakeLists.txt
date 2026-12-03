@@ -25,6 +25,9 @@ target_include_directories(quag PUBLIC
 if(BUILD_SHARED_LIBS)
   target_compile_definitions(quag PUBLIC QUAG_SHARED PRIVATE QUAG_BUILDING)
   set_target_properties(quag PROPERTIES C_VISIBILITY_PRESET hidden)
+elseif(MSVC)
+  # quag.lib is the DLL's import library; the static library gets its own name so both can ship together.
+  set_target_properties(quag PROPERTIES OUTPUT_NAME quag_static)
 endif()
 if(MSVC)
   target_compile_options(quag PRIVATE /W4 /WX /utf-8)
