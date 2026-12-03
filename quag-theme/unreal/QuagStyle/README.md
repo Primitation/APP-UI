@@ -5,8 +5,15 @@ Targets **UE 5.3+** (it uses `FStyleColors`, `FAppStyle`, `FSlateRoundedBoxBrush
 
 ## Install
 
-1. Copy this `QuagStyle/` folder into `<Project>/Plugins/` (or `<Engine>/Plugins/Marketplace/` to share it
-   across projects).
+1. Get the plugin from an APP-UI release and unzip it into `<Project>/Plugins/` (or `<Engine>/Plugins/Marketplace/`
+   to share it across projects):
+   ```sh
+   gh release download v0.2.0 -R Primitation/APP-UI -p 'QuagStyle-v0.2.0.zip'          # any plugin
+   gh release download v0.2.0 -R Primitation/APP-UI -p 'QuagStyle-v0.2.0-mascot.zip'   # private plugins only
+   ```
+   To update, replace the `QuagStyle/` folder with a newer zip. The zip holds the shared C core (libquag:
+   `Public/quag.h`, `Private/libquag/*.c`), which the module compiles. Working on the plugin inside APP-UI itself:
+   run `tools/unreal-plugin.sh --in-place` first (it puts the core in; git ignores it).
 2. In your plugin's `.uplugin`:
    ```json
    "Plugins": [ { "Name": "QuagStyle", "Enabled": true } ]
@@ -14,10 +21,13 @@ Targets **UE 5.3+** (it uses `FStyleColors`, `FAppStyle`, `FSlateRoundedBoxBrush
 3. In your module's `Build.cs`: `PrivateDependencyModuleNames.Add("QuagStyle");`
 
 ### Public plugins (Fab / shared with others)
-- **Delete `Resources/Mascot/`.** The mascot then switches itself off (`HasMascot()` returns false and
-  `SQuagMascot` renders nothing), so no code changes are needed. The GIF belongs to its artist and can't ship.
-- Fab only accepts self-contained plugins. Copy `QuagStyle.h/.cpp` into your plugin's own module,
-  rename the class (e.g. `FMyPluginStyle`), the style set name and the `QUAGSTYLE_API` macro, and drop the mascot files.
+- **Use the zip without `-mascot`** (it has no `Resources/Mascot/`). The mascot then switches itself off
+  (`HasMascot()` returns false and `SQuagMascot` renders nothing), so no code changes are needed. The GIF belongs
+  to its artist and can't ship.
+- Fab only accepts self-contained plugins. Copy the module's sources (`QuagStyle.h/.cpp`, `QuagCore.h/.cpp`,
+  `Public/quag.h`, `Private/libquag/`) into your plugin's own module, rename the class (e.g. `FMyPluginStyle`), the
+  style set name and the `QUAGSTYLE_API` macro, and leave out the `QUAG_SHARED` / `QUAG_BUILDING` lines of the
+  `Build.cs` (the core then stays private to your module).
 
 ## Use
 
@@ -95,6 +105,14 @@ TSharedRef<ITableRow> FAssetAuditorModule::MakeRow(TSharedPtr<FIssue> Item, cons
 }
 #undef LOCTEXT_NAMESPACE
 ```
+
+## The shared core
+
+`#include "QuagCore.h"` for the texts and rules every Quag app shares (Rust, Python, Solid print the same):
+`QuagCore::Bytes(N)` → `1.3 KiB`, `BytesOf`, `Age` → `12s ago`, `Uptime` → `3h 20m`, `Num(0.25, "s")`,
+`Delta(0.12)` → `▲ +12.0%`, `Freshness`, `ShortId`, `Secret`, `Truncate(S, Cells)`, `Shares`, `RulerStep`, and the status
+rules `DeltaStatus`, `UsageStatus`, `FreshnessStatus`, `Icon`. The palette in `QuagColors` is read from the core too.
+The C API (`quag.h`) is there for anything else.
 
 ## What's in the style set
 

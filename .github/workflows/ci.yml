@@ -1,0 +1,218 @@
+# Checks every stack on each push to dev and on every pull request. release.yml reruns it before publishing.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: C core · ${{ matrix.cc }} + sanitizers
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and test (AddressSanitizer + UBSan, warnings are errors)
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          cmake -S quag-theme/core -B build -DQUAG_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: As a shared library in C99 (only exported functions reachable)
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          cmake -S quag-theme/core -B build-shared -DBUILD_SHARED_LIBS=ON -DQUAG_C_STANDARD=99 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-shared
+          ctest --test-dir build-shared --output-on-failure
+
+  core-windows:
+    name: C core · MSVC
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and test (/W4 /WX)
+        run: |
+          cmake -S quag-theme/core -B build
+          cmake --build build --config Release
+          ctest --test-dir build -C Release --output-on-failure
+      - name: As a DLL in MSVC's older C mode (how older Unreal versions build the plugin's .c files)
+        run: |
+          cmake -S quag-theme/core -B build-dll -DBUILD_SHARED_LIBS=ON -DQUAG_C_STANDARD=none
+          cmake --build build-dll --config Release
+          ctest --test-dir build-dll -C Release --output-on-failure
+
+  rust:
+    name: Rust · tests + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            quag-theme
+            templates/tui-app
+      - name: Tests (shared cases, system checks, explorer)
+        working-directory: quag-theme
+        run: cargo test --all-targets
+      - name: Tests with the mascot
+        working-directory: quag-theme
+        run: cargo test --all-targets --features mascot
+      - name: Clippy (warnings are errors)
+        working-directory: quag-theme
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features mascot -- -D warnings
+      - name: The TUI template builds
+        working-directory: templates/tui-app
+        run: cargo build
+
+  solid:
+    name: Solid · typecheck, tests, build, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            quag-theme/solid/package-lock.json
+            templates/desktop-app/package-lock.json
+      - name: Library
+        working-directory: quag-theme/solid
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: What the package would publish
+        working-directory: quag-theme/solid
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const files = require("./pack.json")[0].files.map(f => f.path);
+            const must = ["src/index.ts", "web/quag.css", "web/quagsire.gif", "README.md"];
+            const missing = must.filter(m => !files.includes(m));
+            const extra = files.filter(f => f.startsWith("explorer/") || f.startsWith("test/"));
+            if (missing.length || extra.length) { console.error({ missing, extra }); process.exit(1); }
+            console.log(files.length + " files");'
+      - name: The desktop template builds
+        working-directory: templates/desktop-app
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+  python-linux:
+    name: Python · core, Textual, Qt (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        id: py310
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build the sdist, then the wheel from it (C core compiled in, stable ABI)
+        working-directory: quag-theme/python
+        run: |
+          python -m pip install -q build
+          python -m build --outdir wheelhouse
+          ls wheelhouse | grep -E 'cp310-abi3' || { echo "not an abi3 wheel"; exit 1; }
+          if tar tzf wheelhouse/*.tar.gz | grep -iE '\.(gif|png)$'; then echo "the mascot must not ship in quag"; exit 1; fi
+      # Each way in its own venv, from the wheel (not the source tree), so a missing file or extra shows here.
+      - name: Core only (the Textual and Qt tests skip)
+        working-directory: quag-theme/python
+        run: |
+          python -m venv /tmp/core && /tmp/core/bin/pip install -q wheelhouse/*.whl pytest
+          /tmp/core/bin/python -I -m pytest -q -p no:cacheprovider tests -rs
+          if /tmp/core/bin/python -c "import textual" 2>/dev/null || /tmp/core/bin/python -c "import PySide6" 2>/dev/null; then
+            echo "the core alone pulled in a toolkit"; exit 1
+          fi
+      - name: Core on Python 3.10 (the oldest the wheel supports)
+        working-directory: quag-theme/python
+        run: |
+          "${{ steps.py310.outputs.python-path }}" -m venv /tmp/py310 && /tmp/py310/bin/pip install -q wheelhouse/*.whl pytest
+          /tmp/py310/bin/python -I -m pytest -q -p no:cacheprovider tests
+      - name: quag[tui] (Textual)
+        working-directory: quag-theme/python
+        run: |
+          python -m venv /tmp/tui && /tmp/tui/bin/pip install -q "$(ls wheelhouse/*.whl)[tui]" pytest
+          /tmp/tui/bin/python -I -m pytest -q -p no:cacheprovider tests
+      - name: Qt's system libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 libxkbcommon0 libfontconfig1 libglib2.0-0 libdbus-1-3
+      - name: quag[qt] (PySide6, offscreen)
+        working-directory: quag-theme/python
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m venv /tmp/qt && /tmp/qt/bin/pip install -q "$(ls wheelhouse/*.whl)[qt]" pytest
+          /tmp/qt/bin/python -I -m pytest -q -p no:cacheprovider tests
+      - name: The Python templates build and pass their tests (in place, quag from this checkout)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -q uv
+          (cd templates/py-tui-app && uv run -q pytest -q -p no:cacheprovider)
+          (cd templates/py-qt-app && uv run -q pytest -q -p no:cacheprovider)
+
+  python-windows:
+    name: Python · core (Windows, MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build the wheel and test the core
+        working-directory: quag-theme/python
+        shell: bash
+        run: |
+          python -m pip install -q build
+          python -m build --wheel --outdir wheelhouse
+          python -m venv ../venv && ../venv/Scripts/pip install -q wheelhouse/*.whl pytest
+          ../venv/Scripts/python -I -m pytest -q -p no:cacheprovider tests
+
+  unreal:
+    name: Unreal plugin · zips + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pack the plugin (public and mascot zips)
+        run: tools/unreal-plugin.sh --out dist
+      - name: What each zip holds
+        run: |
+          v=$(cat VERSION)
+          for z in "dist/QuagStyle-v$v.zip" "dist/QuagStyle-v$v-mascot.zip"; do
+            for f in QuagStyle/QuagStyle.uplugin QuagStyle/Source/QuagStyle/Public/quag.h QuagStyle/Source/QuagStyle/Private/QuagCore.cpp; do
+              unzip -Z1 "$z" | grep -qx "$f" || { echo "$z: missing $f"; exit 1; }
+            done
+            n=$(unzip -Z1 "$z" | grep -c 'Private/libquag/.*\.c$')
+            [ "$n" -eq "$(ls quag-theme/core/src/*.c | wc -l)" ] || { echo "$z: $n core sources"; exit 1; }
+          done
+          if unzip -Z1 "dist/QuagStyle-v$v.zip" | grep -q 'Resources/Mascot/'; then echo "the public zip has the mascot"; exit 1; fi
+          unzip -Z1 "dist/QuagStyle-v$v-mascot.zip" | grep -q 'Resources/Mascot/quag_00.png' || { echo "no mascot in the mascot zip"; exit 1; }
+      - name: Smoke test (gcc, then clang)
+        run: |
+          quag-theme/unreal/test/run.sh "dist/QuagStyle-v$(cat VERSION).zip"
+          CC=clang CXX=clang++ quag-theme/unreal/test/run.sh "dist/QuagStyle-v$(cat VERSION).zip"

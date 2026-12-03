@@ -117,6 +117,24 @@ TaskActions (element)
 | **Keymap** (not a level: data the levels read) | `keymap::{Binding, Keymap}` | `Keymap`, `useKeymap`, `createPageKeys` (adds Ctrl K · ? · Esc and renders palette + help) | |
 | **Constants** (not a level: numbers the levels read) | `consts::{layout, rules, format, glyph, input}` (+ `fmt` uses them) | `constants.ts` (as `consts`) | `QuagConsts` |
 
+**Python** (`quag`; v0.2.0 has the parts most tools need, the rest comes as apps need it):
+
+| Level | Terminal: `quag.tui` (Textual) | Desktop: `quag.qt` (PySide6) |
+|---|---|---|
+| **Atoms** | `QButton`, `SmoothProgress`, `StepProgress`, `Spinner`, `status_text` | `Button`, `label` (roles), `kbd`, `status_label`, `Progress`, `StepProgress`, `Spinner` |
+| **Molecules** | `ButtonRow`, `QList`, `QTable` | `ButtonRow`, `List`, `Table` |
+| **Elements (shared)** | `AppHeader`, `StatusBar`, `EmptyState`, `ConfirmDialog`, `toast`, `CommandPalette`, `HelpOverlay` | `TopBar`, `StatusBar`, `EmptyState`, `ConfirmDialog`, `toast`, `CommandPalette`, `HelpOverlay` |
+| **UI** | `QuagApp`, `QuagPage` | `QuagWindow`, `QuagPage`, `run` |
+| **Keymap** | `quag.core.{Binding, Keymap, ButtonRow}`, `quag.keys.standard()` (Ctrl K · ? · Esc) | the same |
+| **Constants** | `quag.tui.theme` (styles from the palette) | `quag.qt.consts` (sizes), `quag.qt.theme` (the only colors) |
+
+**Shared logic: libquag** (`quag-theme/core/`, C). Formats (`bytes`, `age`, `uptime`, `num`, `delta`, `freshness`,
+`short_id`, `secret`), text (`width`, `truncate`, `wrap`, `contains_fold`), keymap rules (`find`, `hints`, `commands`,
+`groups`), `grid_move`, button rows, progress math, status rules (run states, usage, deltas) and game helpers
+(`shares`, `ruler_step`, `nudge_point`) are written once in C and used by Rust (`quag_theme::core`), Python
+(`quag.core`) and Unreal (`QuagCore.h`); the Solid TypeScript is held to the same results by `core/cases.tsv`, which
+every stack runs. New shared logic goes into the core first, with its lines in `cases.tsv`.
+
 Tool-domain examples in the explorers (app elements built from the parts above): `FrameBudget`, `GpuMemory` (optimisation),
 `MaterialParams` (tech art), `ServerLoad` + `LogViewer` (servers), `ProjectTree` (any hierarchy),
 `FindingsList` + `FindingDetail` + `FirewallRules` on `AuditPage` (server security),
@@ -126,7 +144,8 @@ and the **forge** demo app (game design data): `AssetList`, `CurvePanel`, `KeyIn
 `BalanceTable`, `SequencePanel`, `ClipInspector`, `GraphPanel`, `NodeInspector` on `CurvesPage` (Workspace),
 `LootPage` (List → Detail), `BalancePage` (Dashboard, with loading / can't-read states), `SequencePage` (Timeline),
 `GraphPage` (Canvas).
-Number formatting for all of them: `quag_theme::fmt` / `fmt` in Solid (`bytes`, `bytesOf`, `age`, `uptime`).
+Number formatting for all of them: `quag_theme::fmt` / `fmt` in Solid / `quag.core` in Python / `QuagCore` in Unreal
+(`bytes`, `bytesOf`, `age`, `uptime`), the same text everywhere.
 
 Demo pages in both explorers, one per layout: `TasksPage` (List → Detail, + command palette, help, toast), `DashboardPage`,
 `WorkspacePage`, `SettingsPage` (Form), `LogPage` (Stream), `WelcomePage` (Focus).
@@ -139,11 +158,11 @@ When you add a part, add it to this table **and to both explorers' catalogs** (`
 src/ui/
   elements/      task_actions.rs  task_list.rs  task_inspector.rs  project_nav.rs
   pages/         tasks.rs  settings.rs
-(atoms + molecules come from the app's own copy of the library. A new generic atom/molecule goes INTO APP-UI, not only the app.)
+(atoms + molecules come from the Quag release the app depends on. A new generic atom/molecule goes INTO APP-UI, not only the app.)
 ```
-- **The app owns a copy.** Desktop (Solid): atoms, molecules and shared elements are copied into `src/quag/`
-  (imported as `quag-solid`); the app keeps `src/ui/elements/` and `src/ui/pages/`. Terminal (Rust): the crate is copied
-  into `quag-theme/`. `tools/new-app.sh` / `tools/copy-quag.sh` make the copy; it never points back at APP-UI.
+- **The app depends on a release**, by version: `@primitation/quag-solid` (Solid), `quag-theme` from the git tag (Rust),
+  `quag` from the git tag (Python). The app keeps its elements and pages (`src/ui/elements/`, `src/ui/pages/`; Python:
+  `src/app/elements.py`, `src/app/pages.py`). `tools/new-app.sh` pins the version; nothing points at the APP-UI folder.
 - Unreal: `Private/Widgets/Elements/S<Name>.cpp`, `Private/Widgets/S<Tool>Tab.cpp`.
 - Example: `quag-theme/examples/explorer/` (`data.rs`, `elements.rs`, `pages.rs`) and `quag-theme/solid/explorer/pond/`.
 
@@ -258,8 +277,8 @@ Screenshots: `preview/pond-wide-140.png`, `pond-medium-100.png`, `pond-narrow-70
 
 ## 8. Checklist
 
-**Starting an app:** `tools/new-app.sh tui|desktop <folder> [--private]`: the template (shell, one page with its keymap,
-one element with its empty state, a consts file) plus the app's own copy of Quag (see `templates/README.md`).
+**Starting an app:** `tools/new-app.sh tui|desktop|py-tui|py-qt <folder> [--private]`: the template (shell, one page
+with its keymap, one element with its empty state, a consts file) on the newest Quag release (see `templates/README.md`).
 
 **Making a part**
 - [ ] Is it at the lowest level that makes sense? (Could it be an atom? A molecule?)

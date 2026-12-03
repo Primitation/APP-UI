@@ -1,0 +1,2 @@
+include build_core.py
+graft csrc

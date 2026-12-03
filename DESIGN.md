@@ -4,9 +4,12 @@ The single UI style for **every** app I build. It's calm and modern, dark only,
 and the colors come from the Quagsire sprite.
 If an app looks different from this, the app is wrong, not the guide.
 
-- Terminal apps (Rust / ratatui): `quag-theme/` crate. See §7.
-- Desktop apps for Windows / Linux (Tauri, any web view): `quag-theme/web/quag.css`. See §8.
-- Unreal Engine editor plugins (Slate): `quag-theme/unreal/QuagStyle/` plugin. See §9.
+- Terminal apps (Rust / ratatui): the `quag-theme` crate; Python / Textual: `quag[tui]`. See §7.
+- Desktop apps for Windows / Linux (Tauri, any web view): `@primitation/quag-solid` and its `quag.css`; Python / Qt:
+  `quag[qt]`. See §8.
+- Unreal Engine editor plugins (Slate): the `QuagStyle` plugin (a zip in each release). See §9.
+- Apps depend on a released Quag by version (README.md). The shared logic (formats, keymap rules, status rules) is
+  one C core, libquag, so every stack prints the same text.
 - **How UIs are built** (atom → molecule → element → UI): `STRUCTURE.md`. This file is the look; that one is the build.
 - Previews: `preview/*.png`. Live parts explorers: `cd quag-theme && cargo run --example explorer` (terminal) and `cd quag-theme/solid && npm run dev` (desktop)
 
@@ -232,14 +235,18 @@ artist, so public apps can't ship it.
 
 ## 7. Using it in a new app (terminal)
 
-The app holds its own copy of the crate in `quag-theme/` (`tools/new-app.sh tui <folder>` makes it):
+The app depends on a released crate, by its tag (`tools/new-app.sh tui <folder>` writes it; to update, change the tag):
 
 ```toml
 # Cargo.toml
 [dependencies]
-quag-theme = { path = "quag-theme" }                           # public app
-# quag-theme = { path = "quag-theme", features = ["mascot"] }  # private app (new-app.sh --private)
+quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.2.0" }                          # public app
+# quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.2.0", features = ["mascot"] } # private app
 ```
+
+Python terminal apps use `quag[tui]` (Textual) the same way (`tools/new-app.sh py-tui`): `QuagApp`, `QuagPage` with its
+keymap, and the parts of STRUCTURE.md §6. Python desktop apps use `quag[qt]` (PySide6, `tools/new-app.sh py-qt`), with the
+look of §8 drawn by `quag.qt.theme`.
 
 ```rust
 use quag_theme::{atoms::Button, molecules::ButtonGroup, elements::{AppHeader, StatusBar}, ui};
@@ -270,12 +277,12 @@ Full template: `quag-theme/examples/explorer/` (`data.rs`, `elements.rs`, `pages
 The palette, roles and mascot rules are the same as above. Only the shapes change, because the
 desktop has pixels instead of character cells.
 
-**Setup (Solid apps)**: the app holds its own copy of the components in `src/quag/` (`tools/new-app.sh desktop`, see
-`quag-theme/solid/README.md`). Import `./quag/quag.css` once at the root; build elements and pages from `Button`, `ButtonGroup`, `Field`, `AppShell`… Never style raw HTML.
+**Setup (Solid apps)**: the app depends on `@primitation/quag-solid` (GitHub Packages; `tools/new-app.sh desktop`, see
+`quag-theme/solid/README.md`). Import `@primitation/quag-solid/quag.css` once at the root; build elements and pages from `Button`, `ButtonGroup`, `Field`, `AppShell`… Never style raw HTML.
 
 **Setup (plain CSS)**
-1. Copy `quag-theme/web/quag.css` (and `quagsire.gif` + `quagsire-still.png` for **private** apps)
-   into the UI's `src/quag/`, then import it **before** any other CSS. The app keeps this copy; it never links to APP-UI.
+1. Add `@primitation/quag-solid` and import `@primitation/quag-solid/quag.css` **before** any other CSS (private apps
+   also get the mascot from `@primitation/quag-solid/quagsire.gif`). Never link to the APP-UI folder.
 2. In `tauri.conf.json`, give each window a dark title bar and stop the white flash on start:
    ```json
    "app": { "windows": [{ "theme": "Dark", "backgroundColor": "#0E1620" }] }
@@ -327,7 +334,9 @@ Rules:
 - Never restyle editor widgets globally (no `FAppStyle` overrides). Only style what the plugin creates.
 - **Standalone windows / in-game (runtime) UI** made with Slate/UMG are *my own app*, so they use the
   full Quag palette, including `Quag.Window` (`BG`) backgrounds, like §2–§3.
-- Public plugins: delete `Resources/Mascot/`. Fab plugins: copy the style into the plugin's own module (see the plugin README).
+- Install: unzip the release's `QuagStyle-vX.Y.Z.zip` into the project's `Plugins/` (`-mascot.zip` for private plugins;
+  the public one has no `Resources/Mascot/`). Fab plugins: copy the style into the plugin's own module (see the plugin README).
+- Texts and rules come from the shared core like in every stack: `QuagCore::Bytes`, `Age`, `Delta`, `UsageStatus`…
 - **Data parts** come from `FQuagStyle` like in the other stacks: `MakeSeverityBadge`, `MakeDeltaBadge`, `MakeUsageBar`,
   `MakeMeter`, `MakeStat`, `MakePropertyList`, `MakeWeightsEditor`, `MakeErrorState`, `MakeLoading` (the editor's own
   throbber). Thresholds and steps come from `QuagConsts` (= Rust `consts`, checked by `tests/system.rs`).

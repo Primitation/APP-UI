@@ -1,6 +1,6 @@
 //! CONSTANTS: every number the parts share, named once.
 //! Colors live in `lib.rs` (the palette). This file holds sizes, rules, formats, glyphs and timing.
-//! The same values exist for the desktop in `solid/src/constants.ts` (and as CSS tokens in `web/quag.css`):
+//! The same values exist for the desktop in `solid/src/constants.ts` (and as CSS tokens in `solid/web/quag.css`):
 //! change one, change the other.
 
 /// Sizes of the terminal layout, in cells.
@@ -179,7 +179,7 @@ pub mod motion {
     pub const TICK_MS: u64 = 80;
     pub const TICK: Duration = Duration::from_millis(TICK_MS);
     /// The tick count after `elapsed` (derive it from a clock, never count redraws).
-    pub fn ticks(elapsed: Duration) -> usize { (elapsed.as_millis() / TICK_MS as u128) as usize }
+    pub fn ticks(elapsed: Duration) -> usize { crate::core::ticks(elapsed.as_millis().min(u128::from(u64::MAX)) as u64) }
     /// How many ticks `ms` milliseconds last (for timings written in time, used in ticks).
     pub const fn ticks_in(ms: u64) -> usize { (ms / TICK_MS) as usize }
 }

@@ -15,3 +15,21 @@ Intermediate/
 # Screenshots stay local, except the one the README shows
 preview/*
 !preview/tui-page-welcome.png
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+quag-theme/python/build/
+quag-theme/python/csrc/
+quag-theme/python/src/quag/_core*.so
+quag-theme/python/src/quag/_core*.pyd
+quag-theme/python/src/quag/_core.c
+quag-theme/python/wheelhouse/
+
+# Unreal plugin: the core copied in by tools/unreal-plugin.sh --in-place; packed zips
+quag-theme/unreal/QuagStyle/Source/QuagStyle/Public/quag.h
+quag-theme/unreal/QuagStyle/Source/QuagStyle/Private/libquag/
+dist/
+
+# Python templates: built in place with uv (the lock names the local package)
+templates/py-*/uv.lock

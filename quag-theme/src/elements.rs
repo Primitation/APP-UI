@@ -255,18 +255,7 @@ impl HelpOverlay<'_> {
 
 /// Split `text` into lines of at most `w` columns, at spaces (a longer word gets its own line).
 pub fn wrap_words(text: &str, w: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        let len = Span::raw(line.as_str()).width();
-        if !line.is_empty() && len + 1 + Span::raw(word).width() > w {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() { line.push(' '); }
-        line.push_str(word);
-    }
-    out.push(line);
-    out
+    crate::core::wrap(text, w).into_iter().map(str::to_string).collect()
 }
 
 impl Widget for HelpOverlay<'_> {

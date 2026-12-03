@@ -17,7 +17,7 @@ import {
   Activity, Attention, EditorTools, FindingDetail, FindingsList, FirewallRules, Kpis, NoteEditor, NotificationSettings,
   OutputLog, ProjectNav, ProjectTable, ProjectTree, ServerList, SyncSettings, TaskInspector, TaskList, TaskProperties,
 } from "./elements";
-import mascot from "../../../web/quagsire.gif";
+import mascot from "../../web/quagsire.gif";
 
 /** List → Detail */
 export function TasksPage() {

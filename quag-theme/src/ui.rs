@@ -27,11 +27,7 @@ pub enum SizeClass {
 
 impl SizeClass {
     pub fn of(area: Rect) -> SizeClass {
-        match area.width {
-            w if w >= L::WIDE_COLS => SizeClass::Wide,
-            w if w >= L::MEDIUM_COLS => SizeClass::Medium,
-            _ => SizeClass::Narrow,
-        }
+        match crate::core::size_class(area.width) { 2 => SizeClass::Wide, 1 => SizeClass::Medium, _ => SizeClass::Narrow }
     }
 }
 

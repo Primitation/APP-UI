@@ -1,6 +1,6 @@
 /**
  * CONSTANTS: every number the parts share, named once (desktop side).
- * Colors and spacing are CSS tokens in `web/quag.css` (`--q-*`). Same values as the Rust `quag_theme::consts`:
+ * Colors and spacing are CSS tokens in `web/quag.css` (this package) (`--q-*`). Same values as the Rust `quag_theme::consts`:
  * change one, change the other.
  */
 

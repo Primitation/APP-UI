@@ -1,10 +1,36 @@
 {
-  "name": "quag-solid",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Quag house style as Solid components: atoms, molecules, elements, ui (see ../../STRUCTURE.md)",
+  "name": "@primitation/quag-solid",
+  "version": "0.2.0",
+  "description": "Quag house style as Solid components: atoms, molecules, elements, ui (see STRUCTURE.md in APP-UI)",
   "type": "module",
-  "main": "src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Primitation/APP-UI.git",
+    "directory": "quag-theme/solid"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "solid": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./quag.css": "./web/quag.css",
+    "./quagsire.gif": "./web/quagsire.gif",
+    "./quagsire-still.png": "./web/quagsire-still.png"
+  },
+  "files": [
+    "src",
+    "web/quag.css",
+    "web/quagsire.gif",
+    "web/quagsire-still.png",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

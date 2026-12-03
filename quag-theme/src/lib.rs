@@ -18,6 +18,7 @@ use std::sync::OnceLock;
 
 pub mod atoms;
 pub mod consts;
+pub mod core;
 pub mod elements;
 pub mod fmt;
 pub mod keymap;
@@ -105,32 +106,7 @@ pub fn c(color: Color) -> Color {
     }
 }
 
-fn nearest_256(r: u8, g: u8, b: u8) -> u8 {
-    const STEPS: [u8; 6] = [0, 95, 135, 175, 215, 255];
-    let idx = |v: u8| -> usize {
-        STEPS
-            .iter()
-            .enumerate()
-            .min_by_key(|(_, s)| (**s as i32 - v as i32).abs())
-            .map(|(i, _)| i)
-            .unwrap()
-    };
-    let (ri, gi, bi) = (idx(r), idx(g), idx(b));
-    let cube = 16 + 36 * ri + 6 * gi + bi;
-    let cube_rgb = (STEPS[ri], STEPS[gi], STEPS[bi]);
-    let avg = (r as u32 + g as u32 + b as u32) / 3;
-    let gi_ = ((avg.saturating_sub(8)) / 10).min(23) as u8;
-    let gray = 8 + 10 * gi_;
-    let d = |(a, b2, c2): (u8, u8, u8)| {
-        let f = |x: u8, y: u8| (x as i32 - y as i32).pow(2);
-        f(a, r) + f(b2, g) + f(c2, b)
-    };
-    if d((gray, gray, gray)) < d(cube_rgb) {
-        232 + gi_
-    } else {
-        cube as u8
-    }
-}
+fn nearest_256(r: u8, g: u8, b: u8) -> u8 { core::nearest_256(r, g, b) }
 
 // ───────────────────────────── Roles ─────────────────────────────
 // Each function = one role from DESIGN.md. If you need a style that is not
@@ -209,14 +185,7 @@ impl Status {
         })
     }
     /// Icon so meaning never relies on color alone.
-    pub fn icon(self) -> &'static str {
-        match self {
-            Status::Ok => "✓",
-            Status::Warn => "!",
-            Status::Err => "✗",
-            Status::Info => "i",
-        }
-    }
+    pub fn icon(self) -> &'static str { core::status_icon(self) }
     pub fn style(self) -> Style {
         Style::new().fg(self.color())
     }

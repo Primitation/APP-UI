@@ -1,0 +1,199 @@
+# Releases Quag when main gets a VERSION that has no tag yet (a merge of dev → main after tools/bump.sh).
+# Reruns CI, builds everything, publishes @primitation/quag-solid to GitHub Packages, then tags vX.Y.Z and
+# creates the GitHub release with the wheels, the C library, the Unreal zips and the CHANGELOG section.
+# A merge that keeps the same VERSION (docs, fixes on the way to the next one) releases nothing.
+# On a pull request into main it is a dry run: everything is built and checked, nothing is published.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Is VERSION new?
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          v=$(cat VERSION)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$v is already released: nothing to publish (bump VERSION with tools/bump.sh to release)"
+          else
+            grep -qx "## $v" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $v' section"; exit 1; }
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # On a pull request ci.yml already runs on its own; before publishing it runs again here.
+  ci:
+    needs: version
+    if: needs.version.outputs.new == 'true' && github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  wheels:
+    name: Wheels · ${{ matrix.os }}
+    needs: [version, ci]
+    if: ${{ !cancelled() && needs.version.outputs.new == 'true' && needs.ci.result != 'failure' }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      # One stable-ABI wheel per platform (cp310-abi3: Python 3.10 and newer), tested where it was built;
+      # cibuildwheel 4 also checks it with abi3audit.
+      - name: Build and test (cibuildwheel)
+        env:
+          CIBW_BUILD: cp310-*
+          CIBW_ARCHS_LINUX: x86_64
+          CIBW_ARCHS_WINDOWS: AMD64
+          CIBW_TEST_REQUIRES: pytest
+          CIBW_TEST_COMMAND: pytest {package}/tests -q -p no:cacheprovider
+        run: |
+          python -m pip install -q "cibuildwheel>=4,<5"
+          python -m cibuildwheel --output-dir wheelhouse quag-theme/python
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  linux-assets:
+    name: sdist, libquag (Linux), Unreal zips
+    needs: [version, ci]
+    if: ${{ !cancelled() && needs.version.outputs.new == 'true' && needs.ci.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Python sdist
+        run: |
+          python -m pip install -q build
+          python -m build --sdist --outdir dist quag-theme/python
+      - name: libquag (static + shared, header)
+        run: |
+          v=${{ needs.version.outputs.version }}
+          root=$PWD/libquag-$v
+          for shared in OFF ON; do
+            cmake -S quag-theme/core -B "build-$shared" -DBUILD_SHARED_LIBS=$shared -DQUAG_TESTS=OFF \
+              -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$root"
+            cmake --build "build-$shared"
+            cmake --install "build-$shared"
+          done
+          cp LICENSE* "$root/" 2>/dev/null || true
+          tar czf "dist/libquag-v$v-linux-x86_64.tar.gz" "libquag-$v"
+      - name: Unreal plugin zips
+        run: tools/unreal-plugin.sh --out dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux-assets
+          path: dist/*
+
+  windows-assets:
+    name: libquag (Windows)
+    needs: [version, ci]
+    if: ${{ !cancelled() && needs.version.outputs.new == 'true' && needs.ci.result != 'failure' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: libquag (quag.dll + quag.lib, quag_static.lib, header)
+        shell: bash
+        run: |
+          v=${{ needs.version.outputs.version }}
+          root=$PWD/libquag-$v
+          for shared in OFF ON; do
+            cmake -S quag-theme/core -B "build-$shared" -DBUILD_SHARED_LIBS=$shared -DQUAG_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$root"
+            cmake --build "build-$shared" --config Release
+            cmake --install "build-$shared" --config Release
+          done
+          mkdir -p dist
+          7z a -bso0 "dist/libquag-v$v-windows-x64.zip" "libquag-$v"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows-assets
+          path: dist/*
+
+  check:
+    name: What v${{ needs.version.outputs.version }} would release
+    needs: [version, wheels, linux-assets, windows-assets]
+    if: ${{ !cancelled() && needs.version.outputs.new == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Every asset is there
+        run: |
+          v=${{ needs.version.outputs.version }}
+          ls -l dist
+          for f in "quag-$v.tar.gz" "libquag-v$v-linux-x86_64.tar.gz" "libquag-v$v-windows-x64.zip" \
+                   "QuagStyle-v$v.zip" "QuagStyle-v$v-mascot.zip"; do
+            [ -f "dist/$f" ] || { echo "::error::missing $f"; exit 1; }
+          done
+          ls dist | grep -E "^quag-$v-cp310-abi3-manylinux.*x86_64\.whl$" && ls dist | grep -E "^quag-$v-cp310-abi3-win_amd64\.whl$"
+
+  publish:
+    name: Publish v${{ needs.version.outputs.version }}
+    needs: [version, check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the tag and the release
+      packages: write   # @primitation/quag-solid on GitHub Packages
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@primitation"
+      - name: npm publish @primitation/quag-solid (skipped if this version is already there)
+        working-directory: quag-theme/solid
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=${{ needs.version.outputs.version }}
+          if npm view "@primitation/quag-solid@$v" version >/dev/null 2>&1; then
+            echo "@primitation/quag-solid@$v is already published"
+          else
+            npm publish
+          fi
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=${{ needs.version.outputs.version }}
+          awk -v h="## $v" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          cat >> notes.md <<NOTES
+
+          **Use it** (see README.md): Rust \`quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v$v" }\` ·
+          Solid \`npm i @primitation/quag-solid@$v\` · Python \`tools/py-install.sh v$v tui|qt\` ·
+          Unreal: unzip \`QuagStyle-v$v.zip\` (or \`-mascot\` for private plugins) into \`Plugins/\`.
+          NOTES
+          gh release create "v$v" dist/* --target "$GITHUB_SHA" --title "Quag $v" --notes-file notes.md

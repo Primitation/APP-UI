@@ -1,5 +1,5 @@
 //! System checks: the stacks agree with each other, and the palette stays readable.
-//! - Colors: Rust palette = CSS tokens (web/quag.css) = Unreal (QuagStyle.h).
+//! - Colors: Rust palette = CSS tokens (solid/web/quag.css); Unreal (QuagStyle.h) reads them from the C core.
 //! - Constants: every name defined in both `src/consts.rs` and `solid/src/constants.ts` has the same value
 //!   (same for the two demo consts files).
 //! - Contrast: WCAG ratios for each text role on each background it's used on (DESIGN.md roles).
@@ -29,7 +29,7 @@ fn rgb(hex: &str) -> u32 { u32::from_str_radix(hex.trim_start_matches('#'), 16).
 
 #[test]
 fn css_tokens_match_palette() {
-    let css = read("web/quag.css");
+    let css = read("solid/web/quag.css");
     for (name, value) in palette() {
         let token = format!("--q-{}:", name.to_lowercase().replace('_', "-"));
         let line = css.lines().find(|l| l.trim_start().starts_with(&token)).unwrap_or_else(|| panic!("quag.css has no {token}"));
@@ -39,23 +39,25 @@ fn css_tokens_match_palette() {
 }
 
 #[test]
-fn unreal_colors_match_palette() {
+fn unreal_colors_come_from_the_core() {
+    // `inline FLinearColor QuagHi()   { return FromCore(QUAG_COLOR_QUAG_HI); }`: the name matches the core color, and no
+    // color is written by hand (tints add an alpha to a core color).
     let h = read("unreal/QuagStyle/Source/QuagStyle/Public/QuagStyle.h");
+    let block = h.split("namespace QuagColors").nth(1).expect("QuagColors").split("\n}").next().unwrap();
+    for line in block.lines().filter(|l| l.contains("inline FLinearColor") && !l.contains("FromCore(quag_color")) {
+        assert!(line.contains("FromCore(QUAG_COLOR_"), "QuagColors writes a color by hand: {}", line.trim());
+    }
     let mut checked = 0;
-    for line in h.lines() {
-        // `inline FLinearColor QuagHi()   { return Hex(0xAD, 0xE7, 0xFF); }` (alpha variants are tints: skipped)
-        let Some((head, rest)) = line.split_once("() { return Hex(").or_else(|| line.split_once("()   { return Hex(")).or_else(|| {
-            let i = line.find("{ return Hex(")?; Some((&line[..i], &line[i + 13..]))
-        }) else { continue };
+    for line in block.lines() {
+        let Some((head, rest)) = line.split_once("{ return FromCore(QUAG_COLOR_") else { continue };
         let name = head.split_whitespace().last().unwrap().trim_end_matches("()");
-        let args: Vec<&str> = rest.split(')').next().unwrap().split(',').map(str::trim).collect();
-        if args.len() != 3 { continue }
+        let color: String = rest.chars().take_while(|c| c.is_ascii_uppercase() || *c == '_').collect();
+        if rest[color.len()..].starts_with(',') { continue } // a tint (QuagSoft = QUAG + alpha)
         let snake: String = name.chars().enumerate().flat_map(|(i, c)| {
             if c.is_uppercase() && i > 0 { vec!['_', c] } else { vec![c.to_ascii_uppercase()] }
         }).collect();
-        let Some(want) = palette().get(snake.as_str()).copied() else { continue };
-        let got: String = args.iter().map(|a| a.trim_start_matches("0x").to_uppercase()).collect();
-        assert_eq!(format!("#{got}"), want.to_uppercase(), "Unreal {name}() ≠ Rust {snake}");
+        assert_eq!(snake, color, "QuagColors::{name}() reads QUAG_COLOR_{color}");
+        assert!(palette().contains_key(color.as_str()), "QUAG_COLOR_{color} isn't a palette color");
         checked += 1;
     }
     assert!(checked >= 12, "only {checked} Unreal colors found: did the header's format change?");
@@ -186,6 +188,65 @@ fn focus_ring_stands_out() {
 #[test]
 fn motion_tick_matches() {
     let tick = quag_theme::consts::motion::TICK_MS;
-    assert!(read("web/quag.css").contains(&format!("--q-tick: {tick}ms;")), "quag.css --q-tick ≠ Rust TICK_MS");
+    assert!(read("solid/web/quag.css").contains(&format!("--q-tick: {tick}ms;")), "quag.css --q-tick ≠ Rust TICK_MS");
     assert!(read("solid/src/constants.ts").contains(&format!("export const TICK_MS = {tick};")), "constants.ts TICK_MS ≠ Rust");
+}
+
+// ───────────── the C core ─────────────
+
+/// `#define QUAG_NAME value` → NAME → value (numbers and strings).
+fn c_defines(src: &str) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    for line in src.lines() {
+        let Some(rest) = line.trim().strip_prefix("#define QUAG_") else { continue };
+        let mut it = rest.splitn(2, char::is_whitespace);
+        let (Some(name), Some(v)) = (it.next(), it.next()) else { continue };
+        let v = v.trim();
+        if let Ok(x) = v.parse::<f64>() { m.insert(name.to_string(), format!("{x}")); }
+        else if v.starts_with('"') { m.insert(name.to_string(), v.trim_matches('"').to_string()); }
+    }
+    m
+}
+
+#[test]
+fn c_core_matches_rust() {
+    use quag_theme::consts::{format as F, glyph as G, layout as L, motion as M, rules as R};
+    let defs = c_defines(&read("core/include/quag.h"));
+    let want: [(&str, f64); 15] = [
+        ("TICK_MS", M::TICK_MS as f64), ("SPINNER_FRAMES", G::SPINNER.len() as f64),
+        ("WIDE_COLS", L::WIDE_COLS.into()), ("MEDIUM_COLS", L::MEDIUM_COLS.into()),
+        ("BYTES_STEP", F::BYTES_STEP), ("ONE_DECIMAL_BELOW", F::ONE_DECIMAL_BELOW), ("NOW_SECS", F::NOW_SECS as f64),
+        ("SHORT_ID_LEN", F::SHORT_ID_LEN as f64), ("SECRET_TAIL", F::SECRET_TAIL as f64), ("SECRET_MASK_MAX", F::SECRET_MASK_MAX as f64),
+        ("STALE_AFTER_SECS", R::STALE_AFTER_SECS as f64), ("FLAPPING_RESTARTS", R::FLAPPING_RESTARTS.into()),
+        ("EIGHTHS", G::EIGHTHS as f64), ("USAGE_WARN", R::USAGE_WARN), ("USAGE_ERR", R::USAGE_ERR),
+    ];
+    for (name, v) in want {
+        assert_eq!(defs.get(name).map(String::as_str), Some(format!("{v}").as_str()), "quag.h QUAG_{name} ≠ Rust");
+    }
+    // the core's palette, in quag_color order
+    let order = ["BG", "SURFACE", "RAISED", "BORDER", "TEXT", "MUTED", "FAINT", "QUAG", "QUAG_HI", "BODY", "GILL", "GILL_DEEP", "NAVY", "OK", "WARN", "ERR"];
+    let p = palette();
+    for (i, name) in order.iter().enumerate() {
+        assert_eq!(quag_theme::core::rgb(i as i32), rgb(p[name]), "core palette {name} ≠ Rust");
+    }
+    assert_eq!(quag_theme::core::rgb(order.len() as i32), 0, "the core has more colors than Rust");
+    // one version: VERSION file = quag.h = the compiled core
+    let version = std::fs::read_to_string(format!("{ROOT}/../VERSION")).unwrap().trim().to_string();
+    assert_eq!(defs.get("VERSION"), Some(&version), "quag.h QUAG_VERSION ≠ VERSION");
+    assert_eq!(quag_theme::core::version(), version);
+}
+
+#[test]
+fn one_version_everywhere() {
+    let version = std::fs::read_to_string(format!("{ROOT}/../VERSION")).unwrap().trim().to_string();
+    assert_eq!(env!("CARGO_PKG_VERSION"), version, "Cargo.toml version ≠ VERSION (tools/bump.sh)");
+    let pkg = read("solid/package.json");
+    assert!(pkg.contains(&format!("\"version\": \"{version}\"")), "solid/package.json version ≠ VERSION (tools/bump.sh)");
+    let uplugin = read("unreal/QuagStyle/QuagStyle.uplugin");
+    assert!(uplugin.contains(&format!("\"VersionName\": \"{version}\"")), "QuagStyle.uplugin VersionName ≠ VERSION (tools/bump.sh)");
+    if let Ok(py) = std::fs::read_to_string(format!("{ROOT}/python/pyproject.toml")) {
+        assert!(py.contains(&format!("\nversion = \"{version}\"")), "python/pyproject.toml version ≠ VERSION (tools/bump.sh)");
+    }
+    let changelog = std::fs::read_to_string(format!("{ROOT}/../CHANGELOG.md")).unwrap();
+    assert!(changelog.contains(&format!("\n## {version}\n")), "CHANGELOG.md has no section for {version}");
 }

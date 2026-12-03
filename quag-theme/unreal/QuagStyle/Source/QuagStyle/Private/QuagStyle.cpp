@@ -1,4 +1,5 @@
 #include "QuagStyle.h"
+#include "QuagCore.h"
 #include "SQuagMascot.h"
 
 #include "Brushes/SlateColorBrush.h"
@@ -273,17 +274,16 @@ TSharedRef<SWidget> FQuagStyle::MakeButtonGroup(const TArray<FQuagButtonSpec>& B
 TSharedRef<SWidget> FQuagStyle::MakeStatus(EQuagStatus Kind, const FText& Message)
 {
 	const TCHAR* StyleName = TEXT("Quag.Text.Info");
-	const TCHAR* Icon = TEXT("i");
 	switch (Kind)
 	{
-		case EQuagStatus::Ok:   StyleName = TEXT("Quag.Text.Ok");   Icon = TEXT("✓"); break;
-		case EQuagStatus::Warn: StyleName = TEXT("Quag.Text.Warn"); Icon = TEXT("!");      break;
-		case EQuagStatus::Err:  StyleName = TEXT("Quag.Text.Err");  Icon = TEXT("✗"); break;
+		case EQuagStatus::Ok:   StyleName = TEXT("Quag.Text.Ok");   break;
+		case EQuagStatus::Warn: StyleName = TEXT("Quag.Text.Warn"); break;
+		case EQuagStatus::Err:  StyleName = TEXT("Quag.Text.Err");  break;
 		case EQuagStatus::Info: break;
 	}
 	return SNew(STextBlock)
 		.TextStyle(&Get().GetWidgetStyle<FTextBlockStyle>(StyleName))
-		.Text(FText::Format(INVTEXT("{0} {1}"), FText::FromString(Icon), Message));
+		.Text(FText::Format(INVTEXT("{0} {1}"), FText::FromString(QuagCore::Icon(Kind)), Message));
 }
 
 TSharedRef<SWidget> FQuagStyle::MakeTag(const FText& Text)
@@ -339,11 +339,12 @@ namespace
 {
 	const FTextBlockStyle& TextStyleOf(const TCHAR* Name) { return FQuagStyle::Get().GetWidgetStyle<FTextBlockStyle>(Name); }
 
-	/** Color of a used fraction (QuagConsts thresholds). */
+	/** Color of a used fraction (the core's rule: Warn from 80 %, Err at the limit). */
 	FLinearColor UsageColor(float Fraction)
 	{
-		if (Fraction >= QuagConsts::UsageErr)  { return QuagColors::Err(); }
-		if (Fraction >= QuagConsts::UsageWarn) { return QuagColors::Warn(); }
+		const TOptional<EQuagStatus> S = QuagCore::UsageStatus(Fraction);
+		if (S.IsSet() && S.GetValue() == EQuagStatus::Err)  { return QuagColors::Err(); }
+		if (S.IsSet() && S.GetValue() == EQuagStatus::Warn) { return QuagColors::Warn(); }
 		return QuagColors::Quag();
 	}
 
@@ -377,19 +378,12 @@ TSharedRef<SWidget> FQuagStyle::MakeSeverityBadge(EQuagSeverity Severity)
 
 TSharedRef<SWidget> FQuagStyle::MakeDeltaBadge(float Change, bool bHigherIsBetter)
 {
-	if (FMath::Abs(Change) < 0.0005f)
-	{
-		return SNullWidget::NullWidget;
-	}
-	const bool bUp = Change > 0.f;
-	const bool bGood = (bUp == bHigherIsBetter);
-	FNumberFormattingOptions O;
-	O.MinimumFractionalDigits = 1;
-	O.MaximumFractionalDigits = 1;
-	O.AlwaysSign = true;
+	// The core's text and rule, as in every stack: "▲ +12.0%" (Ok when it went the good way, else Err), "= 0%" (Muted).
+	const TOptional<EQuagStatus> S = QuagCore::DeltaStatus(Change, bHigherIsBetter);
+	const TCHAR* StyleName = !S.IsSet() ? TEXT("Quag.Text.Muted") : (S.GetValue() == EQuagStatus::Ok ? TEXT("Quag.Text.Ok") : TEXT("Quag.Text.Err"));
 	return SNew(STextBlock)
-		.TextStyle(&TextStyleOf(bGood ? TEXT("Quag.Text.Ok") : TEXT("Quag.Text.Err")))
-		.Text(FText::Format(INVTEXT("{0} {1}%"), FText::FromString(bUp ? TEXT("▲") : TEXT("▼")), FText::AsNumber(Change * 100.f, &O)));
+		.TextStyle(&TextStyleOf(StyleName))
+		.Text(FText::FromString(QuagCore::Delta(Change)));
 }
 
 TSharedRef<SWidget> FQuagStyle::MakeUsageBar(TAttribute<float> Fraction)
@@ -467,13 +461,11 @@ TSharedRef<SWidget> FQuagStyle::MakePropertyList(const TArray<TPair<FText, FText
 TSharedRef<SWidget> FQuagStyle::MakeWeightsEditor(const TArray<FText>& Names, TAttribute<TArray<float>> Weights,
                                                   TFunction<void(int32, float)> OnWeightChanged)
 {
-	// share of row i in the total; 0 when everything is 0
+	// share of row i in the total (the core's quag_shares); 0 when everything is 0
 	auto Share = [Weights](int32 i)
 	{
-		const TArray<float> W = Weights.Get();
-		float Total = 0.f;
-		for (float X : W) { Total += X; }
-		return (Total > 0.f && W.IsValidIndex(i)) ? W[i] / Total : 0.f;
+		const TArray<float> All = QuagCore::Shares(Weights.Get());
+		return All.IsValidIndex(i) ? All[i] : 0.f;
 	};
 	// the biggest share fills the bar; the others are relative to it
 	auto TopShare = [Share, Weights]()

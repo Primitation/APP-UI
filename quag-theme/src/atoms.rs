@@ -4,7 +4,7 @@
 
 use crate::{
     self as q, Status,
-    consts::{format as F, glyph as G, layout as L, rules as R},
+    consts::{glyph as G, layout as L, rules as R},
 };
 use ratatui::{
     buffer::Buffer,
@@ -214,7 +214,7 @@ pub fn label(text: &str, tone: Tone) -> Span<'static> {
 
 /// Spinner frame for `tick` (from `consts::motion::ticks(clock.elapsed())`: never count redraws).
 pub fn spinner(tick: usize) -> Span<'static> {
-    Span::styled(G::SPINNER[tick % G::SPINNER.len()], q::accent())
+    Span::styled(crate::core::spinner(tick), q::accent())
 }
 
 // ───────────────────────────── Divider & Progress ─────────────────────────────
@@ -232,7 +232,7 @@ pub struct Progress(pub f64);
 impl Widget for Progress {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let w = area.width as usize;
-        let filled = ((self.0.clamp(0.0, 1.0)) * w as f64).round() as usize;
+        let filled = crate::core::progress_cells(self.0, w);
         Line::from(vec![
             Span::styled(G::LINE_FULL.repeat(filled), q::accent()),
             Span::styled(G::LINE_FULL.repeat(w - filled), Style::new().fg(q::c(q::BORDER))),
@@ -246,9 +246,7 @@ impl Widget for Progress {
 pub struct SmoothProgress(pub f64);
 impl SmoothProgress {
     /// Filled eighths for a bar `width` cells wide.
-    pub fn eighths(&self, width: u16) -> usize {
-        (self.0.clamp(0.0, 1.0) * width as f64 * G::EIGHTHS as f64).round() as usize
-    }
+    pub fn eighths(&self, width: u16) -> usize { crate::core::progress_eighths(self.0, width.into()) }
 }
 impl Widget for SmoothProgress {
     fn render(self, area: Rect, buf: &mut Buffer) {
@@ -275,13 +273,7 @@ pub struct StepProgress {
 impl StepProgress {
     /// Each step's cells `(x, width)` in a bar `width` wide, a 1-cell gap between steps.
     pub fn segments(&self, width: u16) -> Vec<(u16, u16)> {
-        let n = self.total.max(1) as u16;
-        let room = width.saturating_sub(n - 1);
-        (0..n).map(|i| {
-            let x0 = i * room / n;
-            let x1 = (i + 1) * room / n;
-            (x0 + i, x1 - x0)
-        }).collect()
+        crate::core::step_segments(self.total, width.into()).into_iter().map(|(x, w)| (x as u16, w as u16)).collect()
     }
 }
 impl Widget for StepProgress {
@@ -290,14 +282,8 @@ impl Widget for StepProgress {
         let fill = if self.failed { Status::Err.style() } else { q::accent() };
         for (i, (x, w)) in self.segments(area.width).into_iter().enumerate() {
             let r = Rect { x: area.x + x, y: area.y, width: w, height: 1 };
-            let (full, half) = match i.cmp(&self.done) {
-                std::cmp::Ordering::Less => (w as usize, false),
-                std::cmp::Ordering::Equal => {
-                    let halves = (self.current.clamp(0.0, 1.0) * w as f64 * 2.0).round() as usize;
-                    (halves / 2, halves % 2 == 1)
-                }
-                std::cmp::Ordering::Greater => (0, false),
-            };
+            let halves = crate::core::step_halves(i, self.done, self.current, w.into());
+            let (full, half) = (halves / 2, halves % 2 == 1);
             let style = if i < self.done { q::accent() } else { fill };
             let mut spans = vec![Span::styled(G::LINE_FULL.repeat(full), style)];
             if half { spans.push(Span::styled(G::LINE_HALF.to_string(), style)); }
@@ -644,16 +630,14 @@ pub struct UsageBar(pub f64);
 
 impl UsageBar {
     pub const WARN_AT: f64 = R::USAGE_WARN;
-    pub fn status(self) -> Option<Status> {
-        if self.0 >= R::USAGE_ERR { Some(Status::Err) } else if self.0 >= Self::WARN_AT { Some(Status::Warn) } else { None }
-    }
+    pub fn status(self) -> Option<Status> { crate::core::usage_status(self.0) }
 }
 
 impl Widget for UsageBar {
     fn render(self, area: Rect, buf: &mut Buffer) {
         // Thin line (like Slider), half-cell precision: calmer than solid blocks for many meters on one screen.
         let w = area.width as usize;
-        let halves = (self.0.clamp(0.0, 1.0) * w as f64 * 2.0).round() as usize;
+        let halves = crate::core::progress_halves(self.0, w);
         let style = self.status().map_or(q::accent(), Status::style);
         let mut s = G::LINE_FULL.repeat(halves / 2);
         if halves % 2 == 1 { s.push(G::LINE_HALF); }
@@ -666,13 +650,8 @@ impl Widget for UsageBar {
 /// Change between two measures: `▲ +12.0%`. Green when it went the good way, red when not.
 /// `higher_is_better`: true for FPS / score, false for frame time / memory / errors.
 pub fn delta_badge(change: f64, higher_is_better: bool) -> Span<'static> {
-    if change.abs() < 0.0005 {
-        return Span::styled("= 0%", q::muted());
-    }
-    let good = (change > 0.0) == higher_is_better;
-    let arrow = if change > 0.0 { "▲" } else { "▼" };
-    let style = if good { Status::Ok.style() } else { Status::Err.style() };
-    Span::styled(format!("{arrow} {:+.1}%", change * 100.0), style)
+    let (text, status) = crate::core::delta(change, higher_is_better);
+    Span::styled(text, status.map_or(q::muted(), Status::style))
 }
 
 // ───────────────────────────── SplitHandle ─────────────────────────────
@@ -752,11 +731,7 @@ impl<'a> SecretField<'a> {
     pub fn revealed(mut self, on: bool) -> Self { self.revealed = on; self }
     pub fn focused(mut self, on: bool) -> Self { if on { self.state = State::Focused } self }
 
-    pub fn masked(&self) -> String {
-        let n = self.value.chars().count();
-        let tail: String = self.value.chars().skip(n.saturating_sub(F::SECRET_TAIL)).collect();
-        format!("{}{tail}", G::MASK.repeat(n.saturating_sub(F::SECRET_TAIL).min(F::SECRET_MASK_MAX)))
-    }
+    pub fn masked(&self) -> String { crate::core::secret(self.value) }
 }
 
 impl Widget for SecretField<'_> {
@@ -798,30 +773,19 @@ pub enum RunState {
 }
 
 impl RunState {
-    pub fn label(self) -> String {
-        match self {
-            RunState::Running => "running".into(),
-            RunState::Starting => "starting".into(),
-            RunState::Stopping => "stopping".into(),
-            RunState::Restarting => "restarting".into(),
-            RunState::Stopped => "stopped".into(),
-            RunState::Paused => "paused".into(),
-            RunState::Exited(0) => "exited 0".into(),
-            RunState::Exited(c) => format!("crashed {c}"),
-            RunState::Flapping(n) => format!("restarted {n}×"),
-        }
+    fn core(self) -> crate::core::Run {
+        let (kind, n) = match self {
+            RunState::Running => (0, 0), RunState::Starting => (1, 0), RunState::Stopping => (2, 0),
+            RunState::Restarting => (3, 0), RunState::Stopped => (4, 0), RunState::Paused => (5, 0),
+            RunState::Exited(c) => (6, c), RunState::Flapping(n) => (7, n.min(i32::MAX as u32) as i32),
+        };
+        crate::core::Run { kind, n }
     }
-    pub fn is_busy(self) -> bool { matches!(self, RunState::Starting | RunState::Stopping | RunState::Restarting) }
-    pub fn is_up(self) -> bool { matches!(self, RunState::Running | RunState::Flapping(_)) }
+    pub fn label(self) -> String { self.core().label() }
+    pub fn is_busy(self) -> bool { self.core().busy() }
+    pub fn is_up(self) -> bool { self.core().up() }
     /// Ok / Warn / Err, or None for neutral (stopped, paused, exited 0).
-    pub fn status(self) -> Option<Status> {
-        match self {
-            RunState::Running => Some(Status::Ok),
-            RunState::Starting | RunState::Stopping | RunState::Restarting | RunState::Flapping(_) => Some(Status::Warn),
-            RunState::Exited(c) if c != 0 => Some(Status::Err),
-            _ => None,
-        }
-    }
+    pub fn status(self) -> Option<Status> { self.core().status() }
 }
 
 /// `● running` · `⠋ starting` · `○ stopped` · `‖ paused` · `✗ crashed 137` · `! restarted 5×`.
@@ -858,8 +822,7 @@ pub fn env_tag(e: Env) -> Span<'static> {
 
 /// An id or digest shortened to 12 characters (`sha256:` dropped), faint so it doesn't compete with names.
 pub fn short_id(id: &str) -> Span<'static> {
-    let id = id.strip_prefix("sha256:").unwrap_or(id);
-    Span::styled(id.chars().take(F::SHORT_ID_LEN).collect::<String>(), q::faint())
+    Span::styled(crate::core::short_id(id).to_string(), q::faint())
 }
 
 /// One line of a diff.
@@ -1021,6 +984,8 @@ pub struct ImageTile<'a> {
 
 impl<'a> ImageTile<'a> {
     pub fn new(caption: &'a str) -> Self { Self { caption, alt: caption, ..Default::default() } }
+    /// The line under the caption (named like the Solid prop `sub`; not subtraction).
+    #[allow(clippy::should_implement_trait)]
     pub fn sub(mut self, s: &'a str) -> Self { self.sub = s; self }
     pub fn alt(mut self, a: &'a str) -> Self { self.alt = a; self }
     pub fn count(mut self, n: usize) -> Self { self.count = n; self }
