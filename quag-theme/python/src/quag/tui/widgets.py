@@ -66,6 +66,9 @@ class QButton(Button):
         super().__init__(f"  {label}  ", **kw)
         self.text, self.kind, self.action_id = label, kind, action
         self.add_class(f"-{kind}")
+        # No press flash: Textual ignores presses while it shows, and its timer stops while a dialog covers the
+        # page, so the first Enter after closing a dialog did nothing.
+        self.active_effect_duration = 0
 
     def on_focus(self) -> None:
         self.label = f"{G.FOCUS_MARK} {self.text}  "

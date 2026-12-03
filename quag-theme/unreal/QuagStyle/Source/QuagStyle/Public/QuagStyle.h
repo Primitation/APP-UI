@@ -16,35 +16,41 @@
 #include "Styling/SlateColor.h"
 #include "Widgets/SWidget.h"
 #include "Input/Reply.h"
+#include "quag.h" // libquag, the shared C core (palette, formats, status rules); see QuagCore.h for FString helpers
 
 class SButton;
 struct FSlateBrush;
 
-/** Raw palette (sRGB hex -> linear, which is what Slate wants). Prefer the style names below. */
+/** Raw palette, read from the core (sRGB -> linear, which is what Slate wants). Prefer the style names below. */
 namespace QuagColors
 {
-	inline FLinearColor Hex(uint8 R, uint8 G, uint8 B, uint8 A = 255) { return FLinearColor(FColor(R, G, B, A)); }
+	/** One palette color of the core, with an alpha for tints. */
+	inline FLinearColor FromCore(quag_color C, uint8 A = 255)
+	{
+		const uint32 V = quag_rgb(C);
+		return FLinearColor(FColor(uint8((V >> 16) & 0xFF), uint8((V >> 8) & 0xFF), uint8(V & 0xFF), A));
+	}
 
 	// Water (only for standalone windows / runtime UI; editor panels use FStyleColors)
-	inline FLinearColor Bg()       { return Hex(0x0E, 0x16, 0x20); }
-	inline FLinearColor Surface()  { return Hex(0x15, 0x22, 0x30); }
-	inline FLinearColor Raised()   { return Hex(0x1C, 0x2D, 0x3F); }
-	inline FLinearColor Border()   { return Hex(0x2A, 0x3F, 0x55); }
+	inline FLinearColor Bg()       { return FromCore(QUAG_COLOR_BG); }
+	inline FLinearColor Surface()  { return FromCore(QUAG_COLOR_SURFACE); }
+	inline FLinearColor Raised()   { return FromCore(QUAG_COLOR_RAISED); }
+	inline FLinearColor Border()   { return FromCore(QUAG_COLOR_BORDER); }
 	// Ink
-	inline FLinearColor Text()     { return Hex(0xE4, 0xF3, 0xFB); }
-	inline FLinearColor Muted()    { return Hex(0x93, 0xAD, 0xC2); }
-	inline FLinearColor Faint()    { return Hex(0x5F, 0x77, 0x8D); }
+	inline FLinearColor Text()     { return FromCore(QUAG_COLOR_TEXT); }
+	inline FLinearColor Muted()    { return FromCore(QUAG_COLOR_MUTED); }
+	inline FLinearColor Faint()    { return FromCore(QUAG_COLOR_FAINT); }
 	// Quagsire
-	inline FLinearColor Quag()     { return Hex(0x84, 0xD6, 0xF7); }
-	inline FLinearColor QuagHi()   { return Hex(0xAD, 0xE7, 0xFF); }
-	inline FLinearColor QuagSoft() { return Hex(0x84, 0xD6, 0xF7, 0x2E); } // ~18% tint for selected rows
-	inline FLinearColor Body()     { return Hex(0x63, 0x9C, 0xBD); }
-	inline FLinearColor Gill()     { return Hex(0xA8, 0x97, 0xD6); }
-	inline FLinearColor GillSoft() { return Hex(0xA8, 0x97, 0xD6, 0x26); }
+	inline FLinearColor Quag()     { return FromCore(QUAG_COLOR_QUAG); }
+	inline FLinearColor QuagHi()   { return FromCore(QUAG_COLOR_QUAG_HI); }
+	inline FLinearColor QuagSoft() { return FromCore(QUAG_COLOR_QUAG, 0x2E); } // ~18% tint for selected rows
+	inline FLinearColor Body()     { return FromCore(QUAG_COLOR_BODY); }
+	inline FLinearColor Gill()     { return FromCore(QUAG_COLOR_GILL); }
+	inline FLinearColor GillSoft() { return FromCore(QUAG_COLOR_GILL, 0x26); }
 	// Status
-	inline FLinearColor Ok()       { return Hex(0x7D, 0xD3, 0xA8); }
-	inline FLinearColor Warn()     { return Hex(0xF2, 0xC4, 0x6D); }
-	inline FLinearColor Err()      { return Hex(0xF2, 0x7D, 0x7F); }
+	inline FLinearColor Ok()       { return FromCore(QUAG_COLOR_OK); }
+	inline FLinearColor Warn()     { return FromCore(QUAG_COLOR_WARN); }
+	inline FLinearColor Err()      { return FromCore(QUAG_COLOR_ERR); }
 }
 
 /** Shared numbers (same values as the Rust `consts` and Solid `constants.ts`; tests/system.rs checks them). */
@@ -142,7 +148,8 @@ public:
 	static TSharedRef<SWidget> MakeSeverityBadge(EQuagSeverity Severity);
 
 	/** ATOM: "▲ +12.0%" / "▼ -3.5%" against a previous value. Green when the change is good, red when bad:
-	 *  pass bHigherIsBetter = false for costs, load times, memory. |Change| < 0.05% shows nothing. */
+	 *  pass bHigherIsBetter = false for costs, load times, memory. |Change| < 0.05% shows "= 0%" (Muted), as in
+	 *  every stack (the core's quag_fmt_delta). */
 	static TSharedRef<SWidget> MakeDeltaBadge(float Change, bool bHigherIsBetter);
 
 	/** ATOM: thin bar of a used fraction: Quag, Warn from QuagConsts::UsageWarn, Err at UsageErr. Live via the attribute. */

@@ -25,16 +25,20 @@ extern "C" {
 
 #define QUAG_VERSION "0.2.0"
 
-#if defined(_WIN32) && defined(QUAG_SHARED)
-#  ifdef QUAG_BUILDING
-#    define QUAG_API __declspec(dllexport)
+/* How the functions are exported. A host that compiles the core into its own library sets it (the Unreal plugin
+ * builds with QUAG_API=QUAGSTYLE_API, so other modules link to the plugin's copy). */
+#ifndef QUAG_API
+#  if defined(_WIN32) && defined(QUAG_SHARED)
+#    ifdef QUAG_BUILDING
+#      define QUAG_API __declspec(dllexport)
+#    else
+#      define QUAG_API __declspec(dllimport)
+#    endif
+#  elif defined(__GNUC__) && defined(QUAG_SHARED)
+#    define QUAG_API __attribute__((visibility("default")))
 #  else
-#    define QUAG_API __declspec(dllimport)
+#    define QUAG_API
 #  endif
-#elif defined(__GNUC__) && defined(QUAG_SHARED)
-#  define QUAG_API __attribute__((visibility("default")))
-#else
-#  define QUAG_API
 #endif
 
 /* A UTF-8 text view: `len` bytes from `ptr` (no NUL needed). */

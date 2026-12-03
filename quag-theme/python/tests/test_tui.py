@@ -64,6 +64,19 @@ def page(app) -> Tasks:
     return next(s for s in app.screen_stack if isinstance(s, Tasks))
 
 
+async def until(pilot, ready, what: str, timeout: float = 5.0) -> None:
+    """Waits for Textual to get there (a screen opens after a few messages; slow machines need more than one pause)."""
+    waited = 0.0
+    while not ready():
+        assert waited < timeout, f"timed out waiting for {what}"
+        await pilot.pause(0.02)
+        waited += 0.02
+
+
+def dialog_ready(app) -> bool:
+    return isinstance(app.screen, ConfirmDialog) and app.focused is not None and app.focused is app.screen.query(QButton).first()
+
+
 def test_a_key_runs_its_binding():
     async def go(app, pilot):
         app.screen.set_focus(None)
@@ -78,11 +91,9 @@ def test_help_lists_the_keymap_and_closes():
     async def go(app, pilot):
         app.screen.set_focus(None)
         await pilot.press("question_mark")
-        await pilot.pause()
-        assert isinstance(app.screen, HelpOverlay)
+        await until(pilot, lambda: isinstance(app.screen, HelpOverlay), "the help")
         await pilot.press("escape")
-        await pilot.pause()
-        assert isinstance(app.screen, Tasks)
+        await until(pilot, lambda: isinstance(app.screen, Tasks), "the page")
     run(go)
 
 
@@ -90,16 +101,14 @@ def test_palette_filters_and_runs_the_same_action():
     async def go(app, pilot):
         app.screen.set_focus(None)
         await pilot.press("ctrl+k")
-        await pilot.pause()
-        assert isinstance(app.screen, CommandPalette)
+        await until(pilot, lambda: isinstance(app.screen, CommandPalette) and hasattr(app.screen, "_shown"), "the palette")
         assert [b.command for b in app.screen._shown] == ["New task", "Edit task", "Delete task"], "danger last"
         await pilot.press("z", "z")
         assert app.screen._shown == [] and app.screen.query_one(".q-empty-line").display
         await pilot.press("backspace", "backspace", "e", "d", "i")
         assert [b.command for b in app.screen._shown] == ["Edit task"]
         await pilot.press("enter")
-        await pilot.pause()
-        assert page(app).log_ == ["edit"]
+        await until(pilot, lambda: page(app).log_ == ["edit"], "the command to run")
     run(go)
 
 
@@ -115,16 +124,14 @@ def test_buttons_do_what_their_key_does_and_delete_asks_first():
         await pilot.press("right", "right")  # stops at the last
         assert buttons[2].has_focus
         await pilot.press("enter")
-        await pilot.pause()
-        assert isinstance(app.screen, ConfirmDialog)
+        await until(pilot, lambda: dialog_ready(app), "the confirm dialog, Cancel focused")
         await pilot.press("escape")  # Esc keeps the task
-        await pilot.pause()
+        await until(pilot, lambda: isinstance(app.screen, Tasks) and page(app).log_ == ["edit", "kept"], "Esc to keep it")
         app.screen.query(QButton)[2].focus()
         await pilot.press("enter")
-        await pilot.pause()
+        await until(pilot, lambda: dialog_ready(app), "the confirm dialog again")
         await pilot.press("right", "enter")  # Cancel → Delete
-        await pilot.pause()
-        assert page(app).log_ == ["edit", "kept", "deleted"]
+        await until(pilot, lambda: page(app).log_ == ["edit", "kept", "deleted"], "the delete to be confirmed")
     run(go)
 
 

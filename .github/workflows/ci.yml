@@ -32,6 +32,13 @@ jobs:
           cmake -S quag-theme/core -B build -DQUAG_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
           cmake --build build
           ctest --test-dir build --output-on-failure
+      - name: As a shared library in C99 (only exported functions reachable)
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          cmake -S quag-theme/core -B build-shared -DBUILD_SHARED_LIBS=ON -DQUAG_C_STANDARD=99 -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-shared
+          ctest --test-dir build-shared --output-on-failure
 
   core-windows:
     name: C core · MSVC
@@ -43,6 +50,11 @@ jobs:
           cmake -S quag-theme/core -B build
           cmake --build build --config Release
           ctest --test-dir build -C Release --output-on-failure
+      - name: As a DLL in MSVC's older C mode (how older Unreal versions build the plugin's .c files)
+        run: |
+          cmake -S quag-theme/core -B build-dll -DBUILD_SHARED_LIBS=ON -DQUAG_C_STANDARD=none
+          cmake --build build-dll --config Release
+          ctest --test-dir build-dll -C Release --output-on-failure
 
   rust:
     name: Rust · tests + clippy
@@ -173,3 +185,27 @@ jobs:
           python -m build --wheel --outdir wheelhouse
           python -m venv ../venv && ../venv/Scripts/pip install -q wheelhouse/*.whl pytest
           ../venv/Scripts/python -I -m pytest -q -p no:cacheprovider tests
+
+  unreal:
+    name: Unreal plugin · zips + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pack the plugin (public and mascot zips)
+        run: tools/unreal-plugin.sh --out dist
+      - name: What each zip holds
+        run: |
+          v=$(cat VERSION)
+          for z in "dist/QuagStyle-v$v.zip" "dist/QuagStyle-v$v-mascot.zip"; do
+            for f in QuagStyle/QuagStyle.uplugin QuagStyle/Source/QuagStyle/Public/quag.h QuagStyle/Source/QuagStyle/Private/QuagCore.cpp; do
+              unzip -Z1 "$z" | grep -qx "$f" || { echo "$z: missing $f"; exit 1; }
+            done
+            n=$(unzip -Z1 "$z" | grep -c 'Private/libquag/.*\.c$')
+            [ "$n" -eq "$(ls quag-theme/core/src/*.c | wc -l)" ] || { echo "$z: $n core sources"; exit 1; }
+          done
+          if unzip -Z1 "dist/QuagStyle-v$v.zip" | grep -q 'Resources/Mascot/'; then echo "the public zip has the mascot"; exit 1; fi
+          unzip -Z1 "dist/QuagStyle-v$v-mascot.zip" | grep -q 'Resources/Mascot/quag_00.png' || { echo "no mascot in the mascot zip"; exit 1; }
+      - name: Smoke test (gcc, then clang)
+        run: |
+          quag-theme/unreal/test/run.sh "dist/QuagStyle-v$(cat VERSION).zip"
+          CC=clang CXX=clang++ quag-theme/unreal/test/run.sh "dist/QuagStyle-v$(cat VERSION).zip"

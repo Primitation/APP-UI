@@ -14,6 +14,10 @@ the Unreal plugin. Apps pin it (`tools/new-app.sh`); move to a newer one by chan
   `quag[tui]` (Textual) and `quag[qt]` (PySide6) parts, either or both: the frame, one keymap per page (hints,
   `?` help, Ctrl K commands), buttons and button rows, lists, tables, progress, spinner, toasts, the confirm
   dialog and the empty state. No mascot in Python yet (it can't ship inside `quag`: DESIGN.md §6).
+- **Unreal: QuagStyle compiles the C core** (`Public/quag.h`, `Private/libquag/`). Each release has two zips:
+  `QuagStyle-vX.zip` (no mascot, any plugin) and `QuagStyle-vX-mascot.zip` (private plugins). `QuagCore.h` gives
+  the shared texts and rules as FString helpers; `QuagColors` reads the palette from the core. The delta badge
+  now shows `= 0%` (Muted) for no change, like the other stacks, instead of nothing.
 - **Breaking (Solid):** the package is `@primitation/quag-solid`; the stylesheet is
   `@primitation/quag-solid/quag.css` and the mascot `@primitation/quag-solid/quagsire.gif`.
 - **Rounding:** exact decimal ties round away from zero in every stack (1.25 KiB → `1.3 KiB`); the terminal

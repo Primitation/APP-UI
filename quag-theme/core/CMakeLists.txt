@@ -7,10 +7,15 @@ project(libquag VERSION ${CMAKE_MATCH_1} LANGUAGES C)
 # -DQUAG_SANITIZE=ON builds the tests with AddressSanitizer + UBSan (gcc / clang).
 option(QUAG_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 option(QUAG_TESTS "Build the tests" ON)
+# The core is C99 and C11 clean. "none" = the compiler's default (MSVC: its older C mode), which is how older
+# Unreal versions build the plugin's .c files; CI builds it that way too.
+set(QUAG_C_STANDARD "11" CACHE STRING "C standard: 99, 11, 17, or none for the compiler's default")
 
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
+if(NOT QUAG_C_STANDARD STREQUAL "none")
+  set(CMAKE_C_STANDARD ${QUAG_C_STANDARD})
+  set(CMAKE_C_STANDARD_REQUIRED ON)
+  set(CMAKE_C_EXTENSIONS OFF)
+endif()
 
 file(GLOB QUAG_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 add_library(quag ${QUAG_SOURCES})
@@ -24,7 +29,8 @@ endif()
 if(MSVC)
   target_compile_options(quag PRIVATE /W4 /WX /utf-8)
 else()
-  target_compile_options(quag PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+  target_compile_options(quag PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wundef -Wimplicit-fallthrough
+    -Wmissing-prototypes -Wstrict-prototypes -Wcast-qual -Wdouble-promotion -Werror)
   find_library(MATH_LIB m)
   if(MATH_LIB)
     target_link_libraries(quag PUBLIC ${MATH_LIB})

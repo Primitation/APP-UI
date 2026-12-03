@@ -1,5 +1,5 @@
 //! System checks: the stacks agree with each other, and the palette stays readable.
-//! - Colors: Rust palette = CSS tokens (solid/web/quag.css) = Unreal (QuagStyle.h).
+//! - Colors: Rust palette = CSS tokens (solid/web/quag.css); Unreal (QuagStyle.h) reads them from the C core.
 //! - Constants: every name defined in both `src/consts.rs` and `solid/src/constants.ts` has the same value
 //!   (same for the two demo consts files).
 //! - Contrast: WCAG ratios for each text role on each background it's used on (DESIGN.md roles).
@@ -39,23 +39,25 @@ fn css_tokens_match_palette() {
 }
 
 #[test]
-fn unreal_colors_match_palette() {
+fn unreal_colors_come_from_the_core() {
+    // `inline FLinearColor QuagHi()   { return FromCore(QUAG_COLOR_QUAG_HI); }`: the name matches the core color, and no
+    // color is written by hand (tints add an alpha to a core color).
     let h = read("unreal/QuagStyle/Source/QuagStyle/Public/QuagStyle.h");
+    let block = h.split("namespace QuagColors").nth(1).expect("QuagColors").split("\n}").next().unwrap();
+    for line in block.lines().filter(|l| l.contains("inline FLinearColor") && !l.contains("FromCore(quag_color")) {
+        assert!(line.contains("FromCore(QUAG_COLOR_"), "QuagColors writes a color by hand: {}", line.trim());
+    }
     let mut checked = 0;
-    for line in h.lines() {
-        // `inline FLinearColor QuagHi()   { return Hex(0xAD, 0xE7, 0xFF); }` (alpha variants are tints: skipped)
-        let Some((head, rest)) = line.split_once("() { return Hex(").or_else(|| line.split_once("()   { return Hex(")).or_else(|| {
-            let i = line.find("{ return Hex(")?; Some((&line[..i], &line[i + 13..]))
-        }) else { continue };
+    for line in block.lines() {
+        let Some((head, rest)) = line.split_once("{ return FromCore(QUAG_COLOR_") else { continue };
         let name = head.split_whitespace().last().unwrap().trim_end_matches("()");
-        let args: Vec<&str> = rest.split(')').next().unwrap().split(',').map(str::trim).collect();
-        if args.len() != 3 { continue }
+        let color: String = rest.chars().take_while(|c| c.is_ascii_uppercase() || *c == '_').collect();
+        if rest[color.len()..].starts_with(',') { continue } // a tint (QuagSoft = QUAG + alpha)
         let snake: String = name.chars().enumerate().flat_map(|(i, c)| {
             if c.is_uppercase() && i > 0 { vec!['_', c] } else { vec![c.to_ascii_uppercase()] }
         }).collect();
-        let Some(want) = palette().get(snake.as_str()).copied() else { continue };
-        let got: String = args.iter().map(|a| a.trim_start_matches("0x").to_uppercase()).collect();
-        assert_eq!(format!("#{got}"), want.to_uppercase(), "Unreal {name}() ≠ Rust {snake}");
+        assert_eq!(snake, color, "QuagColors::{name}() reads QUAG_COLOR_{color}");
+        assert!(palette().contains_key(color.as_str()), "QUAG_COLOR_{color} isn't a palette color");
         checked += 1;
     }
     assert!(checked >= 12, "only {checked} Unreal colors found: did the header's format change?");
