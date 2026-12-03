@@ -11,7 +11,7 @@ The reference for every UI I build: one look, one way to build it, for terminal,
 | Folder | What |
 |---|---|
 | `quag-theme/` | Rust / ratatui library (`quag-theme`), its explorer (`cargo run --example explorer`) and tests |
-| `quag-theme/solid/` | Solid desktop library + explorer (`npm run dev`), using `quag-theme/web/quag.css` |
+| `quag-theme/solid/` | Solid desktop library + explorer (`npm run dev`), using `quag-theme/solid/web/quag.css` |
 | `quag-theme/unreal/QuagStyle/` | Unreal Engine editor plugin (Slate): `FQuagStyle` helpers |
 | `templates/` | Starter apps: `tui-app` (Rust) and `desktop-app` (Solid) |
 | `tools/` | `new-app.sh` (start an app with its own Quag copy), `copy-quag.sh` (copy Quag into an existing app) |

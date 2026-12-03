@@ -1,4 +1,4 @@
-import "../../web/quag.css";
+import "../web/quag.css";
 import "./explorer.css";
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { render } from "solid-js/web";

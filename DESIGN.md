@@ -5,7 +5,7 @@ and the colors come from the Quagsire sprite.
 If an app looks different from this, the app is wrong, not the guide.
 
 - Terminal apps (Rust / ratatui): `quag-theme/` crate. See §7.
-- Desktop apps for Windows / Linux (Tauri, any web view): `quag-theme/web/quag.css`. See §8.
+- Desktop apps for Windows / Linux (Tauri, any web view): `quag-theme/solid/web/quag.css`. See §8.
 - Unreal Engine editor plugins (Slate): `quag-theme/unreal/QuagStyle/` plugin. See §9.
 - **How UIs are built** (atom → molecule → element → UI): `STRUCTURE.md`. This file is the look; that one is the build.
 - Previews: `preview/*.png`. Live parts explorers: `cd quag-theme && cargo run --example explorer` (terminal) and `cd quag-theme/solid && npm run dev` (desktop)
@@ -274,7 +274,7 @@ desktop has pixels instead of character cells.
 `quag-theme/solid/README.md`). Import `./quag/quag.css` once at the root; build elements and pages from `Button`, `ButtonGroup`, `Field`, `AppShell`… Never style raw HTML.
 
 **Setup (plain CSS)**
-1. Copy `quag-theme/web/quag.css` (and `quagsire.gif` + `quagsire-still.png` for **private** apps)
+1. Copy `quag-theme/solid/web/quag.css` (and `quagsire.gif` + `quagsire-still.png` for **private** apps)
    into the UI's `src/quag/`, then import it **before** any other CSS. The app keeps this copy; it never links to APP-UI.
 2. In `tauri.conf.json`, give each window a dark title bar and stop the white flash on start:
    ```json

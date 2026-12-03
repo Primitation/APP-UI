@@ -1,6 +1,6 @@
 [package]
 name = "quag-theme"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Quagsire house style for terminal (ratatui) apps: palette, styles, widgets, private-app mascot."
 # The shared core (libquag, C) is compiled by build.rs from core/: a C compiler is all it needs.

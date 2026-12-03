@@ -10,9 +10,7 @@
     "noUnusedParameters": true,
     "skipLibCheck": true,
     "types": ["vite/client"],
-    "paths": {
-      "quag-solid": ["./src/quag/index.ts"]
-    }
+    "preserveSymlinks": true
   },
   "include": ["src"]
 }

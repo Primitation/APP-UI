@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-quag-theme = { path = "quag-theme" }   # the app's own copy (APP-UI tools/copy-quag.sh); private: features = ["mascot"]
+# Inside APP-UI: the local library. tools/new-app.sh pins a release instead:
+#   quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "vX.Y.Z" }   (private app: features = ["mascot"])
+quag-theme = { path = "../../quag-theme" }
 ratatui = "0.30.2"
 crossterm = "0.29.0"

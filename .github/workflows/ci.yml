@@ -1,0 +1,110 @@
+# Checks every stack on each push to dev and on every pull request. release.yml reruns it before publishing.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: C core · ${{ matrix.cc }} + sanitizers
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test (AddressSanitizer + UBSan, warnings are errors)
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          cmake -S quag-theme/core -B build -DQUAG_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+  core-windows:
+    name: C core · MSVC
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test (/W4 /WX)
+        run: |
+          cmake -S quag-theme/core -B build
+          cmake --build build --config Release
+          ctest --test-dir build -C Release --output-on-failure
+
+  rust:
+    name: Rust · tests + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            quag-theme
+            templates/tui-app
+      - name: Tests (shared cases, system checks, explorer)
+        working-directory: quag-theme
+        run: cargo test --all-targets
+      - name: Tests with the mascot
+        working-directory: quag-theme
+        run: cargo test --all-targets --features mascot
+      - name: Clippy (warnings are errors)
+        working-directory: quag-theme
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features mascot -- -D warnings
+      - name: The TUI template builds
+        working-directory: templates/tui-app
+        run: cargo build
+
+  solid:
+    name: Solid · typecheck, tests, build, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            quag-theme/solid/package-lock.json
+            templates/desktop-app/package-lock.json
+      - name: Library
+        working-directory: quag-theme/solid
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: What the package would publish
+        working-directory: quag-theme/solid
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const files = require("./pack.json")[0].files.map(f => f.path);
+            const must = ["src/index.ts", "web/quag.css", "web/quagsire.gif", "README.md"];
+            const missing = must.filter(m => !files.includes(m));
+            const extra = files.filter(f => f.startsWith("explorer/") || f.startsWith("test/"));
+            if (missing.length || extra.length) { console.error({ missing, extra }); process.exit(1); }
+            console.log(files.length + " files");'
+      - name: The desktop template builds
+        working-directory: templates/desktop-app
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build

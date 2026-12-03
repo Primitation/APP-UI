@@ -1,6 +1,6 @@
 //! CONSTANTS: every number the parts share, named once.
 //! Colors live in `lib.rs` (the palette). This file holds sizes, rules, formats, glyphs and timing.
-//! The same values exist for the desktop in `solid/src/constants.ts` (and as CSS tokens in `web/quag.css`):
+//! The same values exist for the desktop in `solid/src/constants.ts` (and as CSS tokens in `solid/web/quag.css`):
 //! change one, change the other.
 
 /// Sizes of the terminal layout, in cells.

@@ -59,7 +59,7 @@ import {
 } from "../src";
 import { CurveEditor, NodeGraph, type Pt, Timeline, WeightsEditor } from "../src";
 import { ImageTile, TileGrid, type TileSpec } from "../src";
-import still from "../../web/quagsire-still.png";
+import still from "../web/quagsire-still.png";
 import { CURVES, GRAPH, GRAPH_AT, LOOT, SEQ_SPAN, SEQUENCE, WIRES } from "./forge/data";
 import { BalanceTable } from "./forge/elements";
 import { bigLog, FINDINGS, FRAME_MS, MEMORY_MB, NOTE, RANGES, TASKS, TREE } from "./pond/data";

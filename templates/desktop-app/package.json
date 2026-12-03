@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@primitation/quag-solid": "file:../../quag-theme/solid",
     "solid-js": "^1.9.17"
   },
   "devDependencies": {

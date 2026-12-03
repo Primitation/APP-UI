@@ -1,5 +1,5 @@
 //! System checks: the stacks agree with each other, and the palette stays readable.
-//! - Colors: Rust palette = CSS tokens (web/quag.css) = Unreal (QuagStyle.h).
+//! - Colors: Rust palette = CSS tokens (solid/web/quag.css) = Unreal (QuagStyle.h).
 //! - Constants: every name defined in both `src/consts.rs` and `solid/src/constants.ts` has the same value
 //!   (same for the two demo consts files).
 //! - Contrast: WCAG ratios for each text role on each background it's used on (DESIGN.md roles).
@@ -29,7 +29,7 @@ fn rgb(hex: &str) -> u32 { u32::from_str_radix(hex.trim_start_matches('#'), 16).
 
 #[test]
 fn css_tokens_match_palette() {
-    let css = read("web/quag.css");
+    let css = read("solid/web/quag.css");
     for (name, value) in palette() {
         let token = format!("--q-{}:", name.to_lowercase().replace('_', "-"));
         let line = css.lines().find(|l| l.trim_start().starts_with(&token)).unwrap_or_else(|| panic!("quag.css has no {token}"));
@@ -186,7 +186,7 @@ fn focus_ring_stands_out() {
 #[test]
 fn motion_tick_matches() {
     let tick = quag_theme::consts::motion::TICK_MS;
-    assert!(read("web/quag.css").contains(&format!("--q-tick: {tick}ms;")), "quag.css --q-tick ≠ Rust TICK_MS");
+    assert!(read("solid/web/quag.css").contains(&format!("--q-tick: {tick}ms;")), "quag.css --q-tick ≠ Rust TICK_MS");
     assert!(read("solid/src/constants.ts").contains(&format!("export const TICK_MS = {tick};")), "constants.ts TICK_MS ≠ Rust");
 }
 
@@ -232,4 +232,19 @@ fn c_core_matches_rust() {
     let version = std::fs::read_to_string(format!("{ROOT}/../VERSION")).unwrap().trim().to_string();
     assert_eq!(defs.get("VERSION"), Some(&version), "quag.h QUAG_VERSION ≠ VERSION");
     assert_eq!(quag_theme::core::version(), version);
+}
+
+#[test]
+fn one_version_everywhere() {
+    let version = std::fs::read_to_string(format!("{ROOT}/../VERSION")).unwrap().trim().to_string();
+    assert_eq!(env!("CARGO_PKG_VERSION"), version, "Cargo.toml version ≠ VERSION (tools/bump.sh)");
+    let pkg = read("solid/package.json");
+    assert!(pkg.contains(&format!("\"version\": \"{version}\"")), "solid/package.json version ≠ VERSION (tools/bump.sh)");
+    let uplugin = read("unreal/QuagStyle/QuagStyle.uplugin");
+    assert!(uplugin.contains(&format!("\"VersionName\": \"{version}\"")), "QuagStyle.uplugin VersionName ≠ VERSION (tools/bump.sh)");
+    if let Ok(py) = std::fs::read_to_string(format!("{ROOT}/python/pyproject.toml")) {
+        assert!(py.contains(&format!("\nversion = \"{version}\"")), "python/pyproject.toml version ≠ VERSION (tools/bump.sh)");
+    }
+    let changelog = std::fs::read_to_string(format!("{ROOT}/../CHANGELOG.md")).unwrap();
+    assert!(changelog.contains(&format!("\n## {version}\n")), "CHANGELOG.md has no section for {version}");
 }
