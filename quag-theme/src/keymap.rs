@@ -5,6 +5,7 @@
 //!
 //! The app matches key events against the same list (`keymap.find(code)`), so what's shown is what works.
 
+use crate::core;
 use crate::molecules::MenuItem;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -38,35 +39,30 @@ impl<'a> Binding<'a> {
 #[derive(Clone, Copy, Debug)]
 pub struct Keymap<'a>(pub &'a [Binding<'a>]);
 
+// The rules (what matches, what's listed, in which order) are the shared core's, so every stack agrees.
 impl<'a> Keymap<'a> {
+    fn rows(&self) -> Vec<core::KeyRow<'a>> {
+        self.0.iter().map(|b| core::KeyRow { key: b.key, group: b.group, hint: b.hint, command: b.command, danger: b.danger }).collect()
+    }
     /// For `StatusBar { hints: KeyHints(&keymap.hints()) }`.
     pub fn hints(&self) -> Vec<(&'a str, &'a str)> {
-        self.0.iter().filter(|b| !b.hint.is_empty()).map(|b| (b.key, b.hint)).collect()
+        core::keymap_hints(&self.rows()).into_iter().map(|i| (self.0[i].key, self.0[i].hint)).collect()
     }
-    /// For `CommandPalette { items: &keymap.commands() }`; danger ones last. Filter by `query` (case-insensitive).
+    /// For `CommandPalette { items: &keymap.commands() }`; danger ones last. Filter by `query` (ignoring case).
     pub fn commands(&self, query: &str) -> Vec<MenuItem<'a>> {
-        let q = query.to_lowercase();
-        let mut v: Vec<_> = self.0.iter()
-            .filter(|b| !b.command.is_empty() && b.command.to_lowercase().contains(&q))
-            .map(|b| MenuItem { label: b.command, key: b.key, danger: b.danger })
-            .collect();
-        v.sort_by_key(|m| m.danger);
-        v
+        core::keymap_commands(&self.rows(), query).into_iter()
+            .map(|i| { let b = &self.0[i]; MenuItem { label: b.command, key: b.key, danger: b.danger } })
+            .collect()
     }
     /// Groups in first-seen order, for `HelpOverlay`.
     pub fn groups(&self) -> Vec<(&'a str, Vec<&'a Binding<'a>>)> {
-        let mut out: Vec<(&str, Vec<&Binding>)> = Vec::new();
-        for b in self.0 {
-            match out.iter_mut().find(|(g, _)| *g == b.group) {
-                Some((_, v)) => v.push(b),
-                None => out.push((b.group, vec![b])),
-            }
-        }
-        out
+        core::keymap_groups(&self.rows()).into_iter()
+            .map(|i| { let g = self.0[i].group; (g, self.0.iter().filter(|b| b.group == g).collect()) })
+            .collect()
     }
     /// The binding whose displayed key is `key` (one of its space-separated alternatives).
     pub fn find(&self, key: &str) -> Option<&'a Binding<'a>> {
-        self.0.iter().find(|b| b.key == key || b.key.split(' ').any(|k| k == key))
+        core::keymap_find(&self.rows(), key).map(|i| &self.0[i])
     }
 }
 
@@ -84,11 +80,11 @@ pub struct ButtonRow<'a>(pub &'a [crate::molecules::ActionButton<'a>]);
 impl<'a> ButtonRow<'a> {
     /// The focused index after `key` ("←" / "→"; anything else leaves it).
     pub fn step(&self, i: usize, key: &str) -> usize {
-        let last = self.0.len().saturating_sub(1);
-        match key { "←" => i.min(last).saturating_sub(1), "→" => (i + 1).min(last), _ => i.min(last) }
+        let dir = match key { "←" => 2, "→" => 3, _ => 0 };
+        core::button_step(i, self.0.len(), dir)
     }
     /// The action of the focused button.
-    pub fn press(&self, i: usize) -> Option<&'a str> { self.0.get(i.min(self.0.len().saturating_sub(1))).map(|b| b.action) }
+    pub fn press(&self, i: usize) -> Option<&'a str> { core::button_press(i, self.0.len()).map(|k| self.0[k].action) }
 }
 
 #[cfg(test)]

@@ -3,12 +3,18 @@ name = "quag-theme"
 version = "0.1.0"
 edition = "2024"
 description = "Quagsire house style for terminal (ratatui) apps: palette, styles, widgets, private-app mascot."
+# The shared core (libquag, C) is compiled by build.rs from core/: a C compiler is all it needs.
+links = "quag"
+build = "build.rs"
 
 [dependencies]
 crossterm = "0.29.0"
 ratatui = "0.30.2"
 image = { version = "0.25.10", optional = true, default-features = false, features = ["gif"] }
 ratatui-image = { version = "11.1.0", optional = true, default-features = false, features = ["crossterm", "image-defaults"] }
+
+[build-dependencies]
+cc = "1"
 
 [features]
 # Enable ONLY in private / personal tools. Embeds the Quagsire GIF (~108 KB).

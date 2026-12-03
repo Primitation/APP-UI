@@ -399,20 +399,7 @@ impl Widget for LogLine<'_> {
 // ───────────────────────────── helpers ─────────────────────────────
 
 /// Cut `text` to `room` cells, ending with `…` (the overflow rule).
-pub fn truncate(text: &str, room: usize) -> String {
-    if Span::raw(text).width() <= room {
-        return text.to_string();
-    }
-    if room == 0 {
-        return String::new();
-    }
-    let mut t = String::new();
-    for ch in text.chars() {
-        if Span::raw(format!("{t}{ch}…")).width() > room { break; }
-        t.push(ch);
-    }
-    format!("{t}…")
-}
+pub fn truncate(text: &str, room: usize) -> String { crate::core::truncate(text, room) }
 
 // ───────────────────────────── RadioGroup ─────────────────────────────
 
@@ -744,11 +731,7 @@ impl Widget for BarChart<'_> {
 }
 
 /// Number + unit the house way (DESIGN.md "Numbers"): ≤ 3 significant digits after the point, thin unit.
-pub fn fmt_num(v: f64, unit: &str) -> String {
-    let n = if v.abs() >= 100.0 { format!("{v:.0}") } else if v.abs() >= 10.0 { format!("{v:.1}") } else { format!("{v:.2}") };
-    let n = if n.contains('.') { n.trim_end_matches('0').trim_end_matches('.').to_string() } else { n };
-    if unit.is_empty() { n } else { format!("{n} {unit}") }
-}
+pub fn fmt_num(v: f64, unit: &str) -> String { crate::core::num(v, unit) }
 
 // ───────────────────────────── Segmented ─────────────────────────────
 
@@ -790,14 +773,8 @@ pub enum GridDir { Up, Down, Left, Right }
 /// ← → step through the tiles in reading order; ↑ ↓ jump a row; ↓ on the row above a short last row lands on
 /// the last tile. Never leaves the grid.
 pub fn grid_move(i: usize, dir: GridDir, cols: usize, n: usize) -> usize {
-    if n == 0 { return 0; }
-    let (i, cols) = (i.min(n - 1), cols.max(1));
-    match dir {
-        GridDir::Left => i.saturating_sub(1),
-        GridDir::Right => (i + 1).min(n - 1),
-        GridDir::Up => if i >= cols { i - cols } else { i },
-        GridDir::Down => if i + cols < n { i + cols } else if i / cols < (n - 1) / cols { n - 1 } else { i },
-    }
+    let d = match dir { GridDir::Up => 0, GridDir::Down => 1, GridDir::Left => 2, GridDir::Right => 3 };
+    crate::core::grid_move(i, d, cols, n)
 }
 
 /// Tiles in rows: as many columns as fit, scrolled so the selected tile is always in view.
@@ -821,7 +798,7 @@ impl<'a> TileGrid<'a> {
 
     /// Columns that fit in `width` (at least 1).
     pub fn cols(&self, width: u16) -> usize {
-        ((width + L::TILE_GAP_COLS) / (self.tile.0 + L::TILE_GAP_COLS)).max(1) as usize
+        crate::core::grid_cols(width.into(), self.tile.0.into(), L::TILE_GAP_COLS.into())
     }
 
     /// The first row drawn, so the selected tile's row is visible in `rows_fit` rows.
@@ -965,10 +942,9 @@ impl Widget for KeyValueRows<'_> {
 /// How fresh live data is: `updated 3s ago` (muted), or `! stale 45s` (yellow) once older than `stale_after`
 /// (normally `consts::rules::STALE_AFTER_SECS`).
 pub fn freshness(age_secs: u64, stale_after: u64) -> Span<'static> {
-    if age_secs > stale_after {
-        atoms::status_label(&format!("stale {age_secs}s"), Status::Warn)
-    } else {
-        atoms::label(&format!("updated {}", crate::fmt::age(age_secs)), Tone::Muted)
+    match crate::core::freshness(age_secs, stale_after) {
+        (text, Some(s)) => atoms::status_label(&text, s),
+        (text, None) => atoms::label(&text, Tone::Muted),
     }
 }
 
@@ -1010,19 +986,11 @@ impl Widget for CurveEditor<'_> {
 /// Moves key `i` by (dx, dy), keeping it between its neighbours on x (keys stay sorted) and inside the ranges.
 /// The first and last keys keep their x (the curve always spans the whole range).
 pub fn nudge_point(points: &mut [(f64, f64)], i: usize, dx: f64, dy: f64, x: [f64; 2], y: [f64; 2]) {
-    let n = points.len();
-    if i >= n { return; }
-    let lo = if i == 0 { x[0] } else { points[i - 1].0 };
-    let hi = if i + 1 == n { x[1] } else { points[i + 1].0 };
-    if i != 0 && i + 1 != n { points[i].0 = (points[i].0 + dx).clamp(lo, hi); }
-    points[i].1 = (points[i].1 + dy).clamp(y[0], y[1]);
+    crate::core::nudge_point(points, i, dx, dy, x, y);
 }
 
 /// Shares of each weight in the total (0..1). All zero → all zero.
-pub fn shares(weights: &[f64]) -> Vec<f64> {
-    let total: f64 = weights.iter().sum();
-    weights.iter().map(|w| if total > 0.0 { w / total } else { 0.0 }).collect()
-}
+pub fn shares(weights: &[f64]) -> Vec<f64> { crate::core::shares(weights) }
 
 /// Weighted choices (loot, spawn tables): raw weights, shown as % of the total (so it always sums to 100 %)
 /// and as odds `1 in N`. The selected row's weight is the one the keys change.
@@ -1092,9 +1060,7 @@ pub struct Timeline<'a> {
 impl Timeline<'_> {
     /// A "nice" ruler step (1, 2, 5 × 10ⁿ) so labels are about RULER_TICK_COLS cells apart.
     pub fn ruler_step(span: f64, cols: u16) -> f64 {
-        let raw = span / (cols as f64 / L::RULER_TICK_COLS).max(1.0);
-        let p = 10f64.powf(raw.log10().floor());
-        [1.0, 2.0, 5.0, 10.0].iter().map(|m| m * p).find(|s| *s >= raw).unwrap_or(10.0 * p)
+        crate::core::ruler_step(span, (f64::from(cols) / L::RULER_TICK_COLS).max(1.0))
     }
 }
 

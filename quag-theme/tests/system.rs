@@ -189,3 +189,47 @@ fn motion_tick_matches() {
     assert!(read("web/quag.css").contains(&format!("--q-tick: {tick}ms;")), "quag.css --q-tick ≠ Rust TICK_MS");
     assert!(read("solid/src/constants.ts").contains(&format!("export const TICK_MS = {tick};")), "constants.ts TICK_MS ≠ Rust");
 }
+
+// ───────────── the C core ─────────────
+
+/// `#define QUAG_NAME value` → NAME → value (numbers and strings).
+fn c_defines(src: &str) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    for line in src.lines() {
+        let Some(rest) = line.trim().strip_prefix("#define QUAG_") else { continue };
+        let mut it = rest.splitn(2, char::is_whitespace);
+        let (Some(name), Some(v)) = (it.next(), it.next()) else { continue };
+        let v = v.trim();
+        if let Ok(x) = v.parse::<f64>() { m.insert(name.to_string(), format!("{x}")); }
+        else if v.starts_with('"') { m.insert(name.to_string(), v.trim_matches('"').to_string()); }
+    }
+    m
+}
+
+#[test]
+fn c_core_matches_rust() {
+    use quag_theme::consts::{format as F, glyph as G, layout as L, motion as M, rules as R};
+    let defs = c_defines(&read("core/include/quag.h"));
+    let want: [(&str, f64); 15] = [
+        ("TICK_MS", M::TICK_MS as f64), ("SPINNER_FRAMES", G::SPINNER.len() as f64),
+        ("WIDE_COLS", L::WIDE_COLS.into()), ("MEDIUM_COLS", L::MEDIUM_COLS.into()),
+        ("BYTES_STEP", F::BYTES_STEP), ("ONE_DECIMAL_BELOW", F::ONE_DECIMAL_BELOW), ("NOW_SECS", F::NOW_SECS as f64),
+        ("SHORT_ID_LEN", F::SHORT_ID_LEN as f64), ("SECRET_TAIL", F::SECRET_TAIL as f64), ("SECRET_MASK_MAX", F::SECRET_MASK_MAX as f64),
+        ("STALE_AFTER_SECS", R::STALE_AFTER_SECS as f64), ("FLAPPING_RESTARTS", R::FLAPPING_RESTARTS.into()),
+        ("EIGHTHS", G::EIGHTHS as f64), ("USAGE_WARN", R::USAGE_WARN), ("USAGE_ERR", R::USAGE_ERR),
+    ];
+    for (name, v) in want {
+        assert_eq!(defs.get(name).map(String::as_str), Some(format!("{v}").as_str()), "quag.h QUAG_{name} ≠ Rust");
+    }
+    // the core's palette, in quag_color order
+    let order = ["BG", "SURFACE", "RAISED", "BORDER", "TEXT", "MUTED", "FAINT", "QUAG", "QUAG_HI", "BODY", "GILL", "GILL_DEEP", "NAVY", "OK", "WARN", "ERR"];
+    let p = palette();
+    for (i, name) in order.iter().enumerate() {
+        assert_eq!(quag_theme::core::rgb(i as i32), rgb(p[name]), "core palette {name} ≠ Rust");
+    }
+    assert_eq!(quag_theme::core::rgb(order.len() as i32), 0, "the core has more colors than Rust");
+    // one version: VERSION file = quag.h = the compiled core
+    let version = std::fs::read_to_string(format!("{ROOT}/../VERSION")).unwrap().trim().to_string();
+    assert_eq!(defs.get("VERSION"), Some(&version), "quag.h QUAG_VERSION ≠ VERSION");
+    assert_eq!(quag_theme::core::version(), version);
+}

@@ -1564,6 +1564,7 @@ dependencies = [
 name = "quag-theme"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "crossterm",
  "image",
  "ratatui",
