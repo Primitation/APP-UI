@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=70.1", "cffi>=1.17"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quag"
+version = "0.2.0"
+description = "Quag, the house UI style, for Python apps: the shared C core (libquag) with Textual and Qt parts."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cffi>=1.17"]
+
+[project.optional-dependencies]
+# Pick what the app needs: a terminal app never installs Qt, a Qt app never installs Textual.
+tui = ["textual>=1.0"]
+qt = ["PySide6>=6.6"]
+test = ["pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/Primitation/APP-UI"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+quag = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
