@@ -604,7 +604,17 @@ mod tests {
     const W: u16 = 160;
     const H: u16 = 50;
 
-    fn state() -> PageState { PageState::new() }
+    /// The headless picker (half blocks on the Quag background), as the screenshot dump uses.
+    #[cfg(feature = "mascot")]
+    fn picker() -> ratatui_image::picker::Picker {
+        let mut p = ratatui_image::picker::Picker::halfblocks();
+        p.set_background_color(Some(image::Rgba([0x0E, 0x16, 0x20, 0xFF])));
+        p
+    }
+
+    fn state() -> PageState {
+        PageState::new(#[cfg(feature = "mascot")] quag_theme::mascot::Mascot::new(picker()).expect("mascot"))
+    }
 
     /// A key press from its keymap name ("ctrl+k", "shift+←", "pgdn", "x").
     fn key(name: &str) -> KeyEvent {
@@ -884,7 +894,7 @@ mod tests {
 
     #[test]
     fn explorer_list_keys() {
-        let mut ex = Explorer::new().unwrap();
+        let mut ex = Explorer::new(#[cfg(feature = "mascot")] picker()).unwrap();
         let first = |ex: &Explorer| ex.order()[0];
         assert_eq!(ex.selected, first(&ex));
         ex.list_key(key("pgdn"));

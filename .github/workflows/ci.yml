@@ -24,7 +24,7 @@ jobs:
       matrix:
         cc: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build and test (AddressSanitizer + UBSan, warnings are errors)
         env:
           CC: ${{ matrix.cc }}
@@ -37,7 +37,7 @@ jobs:
     name: C core · MSVC
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build and test (/W4 /WX)
         run: |
           cmake -S quag-theme/core -B build
@@ -48,7 +48,7 @@ jobs:
     name: Rust · tests + clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -76,8 +76,8 @@ jobs:
     name: Solid · typecheck, tests, build, package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
