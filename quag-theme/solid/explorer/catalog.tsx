@@ -52,7 +52,7 @@ import * as C from "./consts";
 import { createSignal, onCleanup, type JSX } from "solid-js";
 import {
   AppHeader, Badge, Breadcrumbs, Button, ButtonGroup, Card, Checkbox, CommandPalette, ConfirmDialog, EmptyState, ErrorState,
-  Field, HelpOverlay, Input, Kbd, Link, List, ListRow, Menu, NavItem, Progress, PropertyList, Radio, RadioGroup, SearchBar,
+  Field, HelpOverlay, Input, Kbd, LabelDot, LABELS, Link, List, ListRow, Menu, NavItem, Progress, PropertyList, Radio, RadioGroup, SearchBar,
   Skeleton, SmoothProgress, Spinner, Status, StatusBar, StepProgress, Table, Tabs, Tag, Text, Toast, consts,
   SecretField, Segmented, SEVERITIES, SeverityBadge, TypeToConfirm,
   Bar, BarChart, DeltaBadge, Histogram, LogViewer, NumberField, ParamRow, Select, Slider, Sparkline, Split, TreeView,
@@ -239,8 +239,9 @@ export const CATALOG: Entry[] = [
     preview: () => row(<Card style={{ width: "200px", height: "90px" }}><Text tone="muted">Card</Text></Card>, <Card focused style={{ width: "200px", height: "90px" }}><Text tone="muted">Focused card</Text></Card>) },
   { id: "text", level: "Atoms", name: "Text", what: "Text in one of six tones. Use it instead of choosing a color.",
     preview: () => col(<Text tone="title">◆ Title</Text>, <Text tone="heading">Heading</Text>, <Text>Body text</Text>, <Text tone="muted">Muted: secondary info</Text>, <Text tone="faint">Faint: placeholders, disabled</Text>, <Text tone="accent">Accent: the one thing</Text>) },
-  { id: "small", level: "Atoms", name: "Tag · Kbd · Status", what: "Small atoms: tag (Gill), keyboard key, status icon + text.",
+  { id: "small", level: "Atoms", name: "Tag · Kbd · Status · LabelDot", what: "Small atoms: tag (Gill), keyboard key, status icon + text, label dots (colors people pick; always before a name).",
     preview: () => col(row(<Tag>docs</Tag>, <Tag>bug</Tag>, <Kbd>/</Kbd>, <Kbd>Ctrl</Kbd>),
+      row(...LABELS.map((n, i) => <span><LabelDot label={i} /> {n}</span>), <span><LabelDot label={null} /> none</span>),
       row(<Status kind="ok">Saved</Status>, <Status kind="warn">Low disk</Status>, <Status kind="err">Sync failed</Status>, <Status kind="info">Update</Status>)) },
   { id: "progress", level: "Atoms", name: "Progress · Spinner", what: "Progress bar (numbers go next to it) and a spinner (always with a label).",
     preview: () => col(<Progress value={0.58} label="58%" />, row(<Spinner />, <Text tone="muted">Loading…</Text>)) },

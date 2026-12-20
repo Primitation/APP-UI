@@ -128,6 +128,16 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
 .q-help.is-error { color: var(--q-err); }
 /* Tag, kbd, mark, status icon, progress */
 .q-tag { display: inline-block; padding: 1px 8px; border-radius: var(--q-radius-pill); font-size: 12px; color: var(--q-gill); background: #A897D61F; }
+/* label dot: a label color people picked (LABELS); none: a faint ring */
+.q-label-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; box-shadow: inset 0 0 0 1px var(--q-faint); }
+.q-label-dot[data-label="0"] { background: var(--q-series-1); box-shadow: none; }
+.q-label-dot[data-label="1"] { background: var(--q-series-2); box-shadow: none; }
+.q-label-dot[data-label="2"] { background: var(--q-series-3); box-shadow: none; }
+.q-label-dot[data-label="3"] { background: var(--q-series-4); box-shadow: none; }
+.q-label-dot[data-label="4"] { background: var(--q-series-5); box-shadow: none; }
+.q-label-dot[data-label="5"] { background: var(--q-series-6); box-shadow: none; }
+.q-label-dot[data-label="6"] { background: var(--q-series-7); box-shadow: none; }
+.q-label-dot[data-label="7"] { background: var(--q-series-8); box-shadow: none; }
 kbd, .q-kbd { padding: 1px 6px; border-radius: var(--q-radius-sm); background: var(--q-raised); border: 1px solid var(--q-border); border-bottom-width: 2px; color: var(--q-gill); font-weight: 600; font-size: 11px; }
 mark { background: #A897D640; color: var(--q-text); border-radius: 2px; }
 .q-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }

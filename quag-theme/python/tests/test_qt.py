@@ -183,3 +183,11 @@ def test_a_disabled_button_never_looks_pressable():
     for kind in ("primary", "danger", "ghost"):
         assert css.index(f'QPushButton[kind="{kind}"]:disabled') > css.index(f'QPushButton[kind="{kind}"] {{'), kind
     assert css.index("QPushButton:disabled") > css.index("QPushButton:hover")
+
+
+def test_label_dot_takes_the_label_color():
+    application([])
+    from quag.qt.widgets import label_dot
+    w = label_dot(5)
+    assert w.text() == "●" and w.palette().color(w.foregroundRole()).name().upper() == "#F28DB2"
+    assert label_dot(None).text() == "○"

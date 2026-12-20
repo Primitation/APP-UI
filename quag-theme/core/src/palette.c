@@ -14,6 +14,32 @@ static const struct { const char *name; const char *hex; uint32_t rgb; } COLORS[
     {"OK", "#7DD3A8", 0x7DD3A8}, {"WARN", "#F2C46D", 0xF2C46D}, {"ERR", "#F27D7F", 0xF27D7F},
 };
 
+static const struct { const char *name; const char *hex; uint32_t rgb; } LABELS[QUAG_LABEL_COUNT] = {
+    {"blue", "#84D6F7", 0x84D6F7}, {"purple", "#A897D6", 0xA897D6}, {"green", "#7DD3A8", 0x7DD3A8},
+    {"yellow", "#F2C46D", 0xF2C46D}, {"steel", "#639CBD", 0x639CBD}, {"pink", "#F28DB2", 0xF28DB2},
+    {"teal", "#5FCFC4", 0x5FCFC4}, {"sand", "#D6A676", 0xD6A676},
+};
+
+static bool label_ok(int i) { return i >= 0 && i < QUAG_LABEL_COUNT; }
+uint32_t quag_label_rgb(int i) { return label_ok(i) ? LABELS[i].rgb : 0; }
+const char *quag_label_hex(int i) { return label_ok(i) ? LABELS[i].hex : ""; }
+const char *quag_label_name(int i) { return label_ok(i) ? LABELS[i].name : ""; }
+
+int quag_label_of(quag_str name) {
+    for (int i = 0; i < QUAG_LABEL_COUNT; i++) {
+        const char *n = LABELS[i].name;
+        size_t k = 0;
+        while (k < name.len && n[k]) {
+            char c = name.ptr[k];
+            if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+            if (c != n[k]) break;
+            k++;
+        }
+        if (k == name.len && !n[k]) return i;
+    }
+    return -1;
+}
+
 const char *quag_version(void) { return QUAG_VERSION; }
 
 static bool valid(quag_color c) { return (unsigned)c < QUAG_COLOR_COUNT; }

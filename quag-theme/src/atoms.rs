@@ -189,6 +189,14 @@ pub fn status_icon(kind: Status) -> Span<'static> {
     Span::styled(kind.icon(), kind.style())
 }
 
+/// A label dot (●) in label color `i`: put it before the name it marks. No label: a faint ○.
+pub fn label_dot(i: Option<usize>) -> Span<'static> {
+    match i {
+        Some(i) if i < crate::core::LABEL_COUNT => Span::styled("●", Style::new().fg(q::label_color(i))),
+        _ => Span::styled("○", Style::new().fg(q::c(q::FAINT))),
+    }
+}
+
 /// Text tones. Use instead of picking styles by hand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {

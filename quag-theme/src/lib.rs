@@ -196,6 +196,12 @@ pub fn gauge() -> Style {
     Style::new().fg(c(QUAG)).bg(c(SURFACE))
 }
 
+/// A label color: what people pick to mark their own things (a repository, a tag). `i` from 0 to
+/// [`core::LABEL_COUNT`]; out of range: faint. Always next to a name, never the only sign.
+pub fn label_color(i: usize) -> Color {
+    core::label_rgb(i).map_or(c(FAINT), |h| c(rgb(h)))
+}
+
 /// Series colors for charts/sparklines, in the order to use them.
 pub fn series() -> [Color; 5] {
     [c(QUAG), c(GILL), c(OK), c(WARN), c(BODY)]

@@ -220,6 +220,12 @@ def status_text(text: str, status: Status | None) -> Text:
     return Text(f"{status.icon} {text}", T.STATUS[status.name])
 
 
+def label_dot(i: int | None) -> Text:
+    """`●` in label color `i` (people's own marks: put it before the name); no label: a faint `○`."""
+    hex_ = core.label_hex(i) if i is not None else ""
+    return Text("●", hex_) if hex_ else Text("○", T.FAINT)
+
+
 def rows(items: Iterable[str]) -> list:
     """ListItems for a QList from plain strings."""
     from textual.widgets import Label, ListItem

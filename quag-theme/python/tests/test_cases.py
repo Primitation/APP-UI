@@ -95,6 +95,11 @@ def test_shared_cases():
         elif fn == "ticks_in": want, got = c[2], str(core.ticks_in(int(c[1])))
         elif fn == "spinner": want, got = c[2], core.spinner(int(c[1]))
         elif fn == "size_class": want, got = c[2], core.size_class(int(c[1])).name.lower()
+        elif fn == "label_hex": want, got = arg(c[2]), core.label_hex(int(c[1]))
+        elif fn == "label_name": want, got = arg(c[2]), core.label_name(int(c[1]))
+        elif fn == "label_of":
+            i = core.label_of(arg(c[1]))
+            want, got = c[2], str(-1 if i is None else i)
         elif fn == "nearest_256": want, got = c[2], str(core.nearest_256(int(c[1][1:], 16)))
         elif fn == "shares":
             want, got = "=", "=" if close(core.shares([float(x) for x in c[1].split("|")]), [float(x) for x in c[2].split("|")]) else c[1]

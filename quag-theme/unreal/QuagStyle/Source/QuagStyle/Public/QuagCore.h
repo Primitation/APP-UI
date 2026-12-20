@@ -26,6 +26,10 @@ namespace QuagCore
 	QUAGSTYLE_API FString Freshness(uint64 AgeSecs, uint64 StaleAfter = QUAG_STALE_AFTER_SECS);
 	/** An id or digest shortened to 12 characters, "sha256:" dropped. */
 	QUAGSTYLE_API FString ShortId(const FString& Id);
+	/** "pink" for label 5 ("" out of range): what a plugin saves for a label. */
+	QUAGSTYLE_API FString LabelName(int32 I);
+	/** The label with this name (any case), INDEX_NONE when there is none. */
+	QUAGSTYLE_API int32 LabelOf(const FString& Name);
 	/** "••••••••3f9a" */
 	QUAGSTYLE_API FString Secret(const FString& Value);
 	/** Cut to `Cells` terminal cells (wide CJK / emoji = 2), ending with "…". */

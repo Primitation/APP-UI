@@ -152,6 +152,16 @@ size_class	120	wide
 nearest_256	#0E1620	233
 nearest_256	#84D6F7	117
 nearest_256	#FFFFFF	231
+label_hex	0	#84D6F7
+label_hex	7	#D6A676
+label_hex	8	""
+label_hex	-1	""
+label_name	5	pink
+label_name	9	""
+label_of	Pink	5
+label_of	sand	7
+label_of	san	-1
+label_of	""	-1
 nearest_256	#000000	16
 
 # ── game design ──

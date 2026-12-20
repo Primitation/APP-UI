@@ -8,6 +8,12 @@ import { age, bytes, bytesOf, uptime } from "../src/fmt";
 import { nudgePoint, rulerStep, shares, type Pt } from "../src/game";
 import { gridCols, gridMove } from "../src/molecules/TileGrid";
 import { isBusy, isUp, runLabel, runTone, type RunState } from "../src/atoms/servers";
+import { labelName, labelOf } from "../src/labels";
+
+// label colors live in quag.css only (--q-series-N): the hex cases check the stylesheet
+const css = readFileSync(resolve(process.cwd(), "web/quag.css"), "utf8");
+const seriesHex = (i: number) => (i >= 0 && i < 8 ? (css.match(new RegExp(`--q-series-${i + 1}: (#[0-9A-Fa-f]{6})`))?.[1] ?? "?") : "");
+const unq = (s: string) => (s === '""' ? "" : s);
 
 const file = resolve(process.cwd(), "../core/cases.tsv"); // tests run from the package folder (vitest root)
 const lines = readFileSync(file, "utf8").split("\n").map((l, i) => ({ no: i + 1, f: l.split("\t") })).filter((l) => l.f[0] && !l.f[0].startsWith("#"));
@@ -42,6 +48,9 @@ const MIRRORED: Record<string, (f: string[]) => [string, string]> = {
     const want = pts(f[7]).flat();
     return [f[7], got.every((g, i) => Math.abs(g - want[i]) <= 1e-9) ? f[7] : got.join(",")];
   },
+  label_hex: (f) => [unq(f[2]), seriesHex(num(f[1]))],
+  label_name: (f) => [unq(f[2]), labelName(num(f[1]))],
+  label_of: (f) => [f[2], String(labelOf(unq(f[1])))],
   run: (f) => {
     const s = run(f[1], num(f[2]));
     const tone = runTone(s) === "neutral" ? "none" : runTone(s);

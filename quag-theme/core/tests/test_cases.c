@@ -159,7 +159,10 @@ static void run(int line, char **f, int nf) {
     else if (!strcmp(fn, "size_class")) {
         static const char *N[] = { "narrow", "medium", "wide" };
         expect(line, fn, f[2], N[quag_size_class_of((uint32_t)u(f[1]))]);
-    } else if (!strcmp(fn, "nearest_256")) {
+    } else if (!strcmp(fn, "label_hex")) expect(line, fn, f[2], quag_label_hex(atoi(f[1])));
+    else if (!strcmp(fn, "label_name")) expect(line, fn, f[2], quag_label_name(atoi(f[1])));
+    else if (!strcmp(fn, "label_of")) { snprintf(got, sizeof got, "%d", quag_label_of(view(f[1]))); expect(line, fn, f[2], got); }
+    else if (!strcmp(fn, "nearest_256")) {
         snprintf(got, sizeof got, "%u", (unsigned)quag_nearest_256((uint32_t)strtoul(f[1] + 1, NULL, 16)));
         expect(line, fn, f[2], got);
     } else if (!strcmp(fn, "shares")) {

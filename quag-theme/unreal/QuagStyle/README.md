@@ -8,8 +8,8 @@ Targets **UE 5.3+** (it uses `FStyleColors`, `FAppStyle`, `FSlateRoundedBoxBrush
 1. Get the plugin from an APP-UI release and unzip it into `<Project>/Plugins/` (or `<Engine>/Plugins/Marketplace/`
    to share it across projects):
    ```sh
-   gh release download v0.2.0 -R Primitation/APP-UI -p 'QuagStyle-v0.2.0.zip'          # any plugin
-   gh release download v0.2.0 -R Primitation/APP-UI -p 'QuagStyle-v0.2.0-mascot.zip'   # private plugins only
+   gh release download v0.3.0 -R Primitation/APP-UI -p 'QuagStyle-v0.3.0.zip'          # any plugin
+   gh release download v0.3.0 -R Primitation/APP-UI -p 'QuagStyle-v0.3.0-mascot.zip'   # private plugins only
    ```
    To update, replace the `QuagStyle/` folder with a newer zip. The zip holds the shared C core (libquag:
    `Public/quag.h`, `Private/libquag/*.c`), which the module compiles. Working on the plugin inside APP-UI itself:

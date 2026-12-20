@@ -74,6 +74,19 @@ namespace QuagCore
 		return QuagPart(V, quag_short_id(V.Get()));
 	}
 
+	FString LabelName(int32 I)
+	{
+		const char* N = quag_label_name(I);
+		return QuagFromUtf8(N, size_t(FCStringAnsi::Strlen(N)));
+	}
+
+	int32 LabelOf(const FString& Name)
+	{
+		const FQuagView V(Name);
+		const int I = quag_label_of(V.Get());
+		return I < 0 ? INDEX_NONE : int32(I);
+	}
+
 	FString Secret(const FString& Value)
 	{
 		const FQuagView V(Value);

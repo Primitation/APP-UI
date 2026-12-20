@@ -28,6 +28,10 @@ mod ffi {
         pub fn quag_version() -> *const c_char;
         pub fn quag_rgb(c: i32) -> u32;
         pub fn quag_nearest_256(rgb: u32) -> u8;
+        pub fn quag_label_rgb(i: i32) -> u32;
+        pub fn quag_label_hex(i: i32) -> *const c_char;
+        pub fn quag_label_name(i: i32) -> *const c_char;
+        pub fn quag_label_of(name: quag_str) -> i32;
         pub fn quag_status_icon(s: i32) -> *const c_char;
         pub fn quag_ticks(elapsed_ms: u64) -> u64;
         pub fn quag_ticks_in(ms: u64) -> u64;
@@ -126,6 +130,16 @@ pub fn version() -> &'static str { stat(unsafe { ffi::quag_version() }) }
 pub fn rgb(c: i32) -> u32 { unsafe { ffi::quag_rgb(c) } }
 /// The nearest xterm-256 color, for terminals without truecolor.
 pub fn nearest_256(r: u8, g: u8, b: u8) -> u8 { unsafe { ffi::quag_nearest_256(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)) } }
+/// How many label colors there are (blue … sand).
+pub const LABEL_COUNT: usize = 8;
+/// 0xRRGGBB of label `i` (None when out of range).
+pub fn label_rgb(i: usize) -> Option<u32> { (i < LABEL_COUNT).then(|| unsafe { ffi::quag_label_rgb(i as i32) }) }
+/// "#F28DB2" ("" when out of range).
+pub fn label_hex(i: usize) -> &'static str { if i < LABEL_COUNT { stat(unsafe { ffi::quag_label_hex(i as i32) }) } else { "" } }
+/// "pink" ("" when out of range).
+pub fn label_name(i: usize) -> &'static str { if i < LABEL_COUNT { stat(unsafe { ffi::quag_label_name(i as i32) }) } else { "" } }
+/// The label with this name (any case): what an app saves is the name.
+pub fn label_of(name: &str) -> Option<usize> { usize::try_from(unsafe { ffi::quag_label_of(view(name)) }).ok() }
 /// ✓ ! ✗ i
 pub fn status_icon(s: Status) -> &'static str { stat(unsafe { ffi::quag_status_icon(status_code(s)) }) }
 /// Ticks after `elapsed_ms` of a clock.

@@ -1,4 +1,5 @@
 import { BADGE_MAX } from "../constants";
+import { LABELS } from "../labels";
 import { type JSX, Show, For } from "solid-js";
 import { qt } from "../text";
 
@@ -8,6 +9,12 @@ export type StatusKind = "ok" | "warn" | "err" | "info";
 /** ATOM · `#tag` pill (Gill purple). */
 export function Tag(props: { children: JSX.Element }) {
   return <span class="q-tag">{props.children}</span>;
+}
+
+/** ATOM · label dot: label `label` (0–7, see LABELS) before the name it marks; none: a faint ring. */
+export function LabelDot(props: { label: number | null | undefined; title?: string }) {
+  const on = () => props.label != null && props.label >= 0 && props.label < LABELS.length;
+  return <span class="q-label-dot" data-label={on() ? props.label! : undefined} title={props.title} aria-hidden={props.title ? undefined : true} />;
 }
 
 /** ATOM · keyboard key. */

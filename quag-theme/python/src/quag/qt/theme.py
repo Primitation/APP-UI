@@ -16,6 +16,13 @@ def color(name: str, alpha: int = 255) -> QColor:
     return c
 
 
+def label_color(i: int | None) -> QColor:
+    """Label color `i` (blue … sand, from the core); no label: Faint."""
+    from ..core import label_hex
+    hex_ = label_hex(i) if i is not None else ""
+    return QColor(hex_) if hex_ else color("FAINT")
+
+
 def _rgba(name: str, alpha: int) -> str:
     c = QColor(P[name])
     return f"rgba({c.red()}, {c.green()}, {c.blue()}, {alpha})"

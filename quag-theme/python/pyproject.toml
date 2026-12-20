@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quag"
-version = "0.2.0"
+version = "0.3.0"
 description = "Quag, the house UI style, for Python apps: the shared C core (libquag) with Textual and Qt parts."
 readme = "README.md"
 requires-python = ">=3.10"
