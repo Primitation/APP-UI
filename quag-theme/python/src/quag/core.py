@@ -16,7 +16,7 @@ from ._core import ffi, lib
 __all__ = [
     "Color", "PALETTE", "Status", "SizeClass", "Dir", "RunKind", "RunState",
     "TICK_MS", "SPINNER_FRAMES", "STALE_AFTER_SECS", "EIGHTHS",
-    "version", "rgb", "nearest_256", "ticks", "ticks_in", "spinner", "size_class",
+    "version", "rgb", "nearest_256", "LABEL_COUNT", "label_hex", "label_name", "label_of", "ticks", "ticks_in", "spinner", "size_class",
     "width", "chars", "truncate", "wrap", "contains_fold",
     "fmt_bytes", "fmt_bytes_of", "fmt_age", "fmt_uptime", "fmt_num", "fmt_delta", "fmt_freshness",
     "short_id", "fmt_secret",
@@ -158,6 +158,26 @@ def rgb(c: Color) -> int:
 def nearest_256(rgb_value: int) -> int:
     """The nearest xterm-256 color, for terminals without truecolor."""
     return int(lib.quag_nearest_256(rgb_value))
+
+
+LABEL_COUNT: int = 8
+
+
+def label_hex(i: int) -> str:
+    """Label color `i` (blue … sand) as "#RRGGBB"; "" when out of range. Labels mark people's own things."""
+    return _str(lib.quag_label_hex(i)) if 0 <= i < LABEL_COUNT else ""
+
+
+def label_name(i: int) -> str:
+    """"pink" ("" when out of range): what an app saves."""
+    return _str(lib.quag_label_name(i)) if 0 <= i < LABEL_COUNT else ""
+
+
+def label_of(name: str) -> int | None:
+    """The label with this name (any case), None when there is none."""
+    v = _View(name)
+    i = int(lib.quag_label_of(v.c))
+    return i if i >= 0 else None
 
 
 def ticks(elapsed_ms: int) -> int:

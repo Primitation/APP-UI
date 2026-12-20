@@ -44,7 +44,9 @@ fn unreal_colors_come_from_the_core() {
     // color is written by hand (tints add an alpha to a core color).
     let h = read("unreal/QuagStyle/Source/QuagStyle/Public/QuagStyle.h");
     let block = h.split("namespace QuagColors").nth(1).expect("QuagColors").split("\n}").next().unwrap();
-    for line in block.lines().filter(|l| l.contains("inline FLinearColor") && !l.contains("FromCore(quag_color")) {
+    // labels are read from the core's label table (quag_label_rgb), like the palette
+    assert!(!block.contains("Label(int32 I)") || block.contains("quag_label_rgb(I)"), "QuagColors::Label must read quag_label_rgb");
+    for line in block.lines().filter(|l| l.contains("inline FLinearColor") && !l.contains("FromCore(quag_color") && !l.contains("Label(int32 I)")) {
         assert!(line.contains("FromCore(QUAG_COLOR_"), "QuagColors writes a color by hand: {}", line.trim());
     }
     let mut checked = 0;

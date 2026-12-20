@@ -133,6 +133,11 @@ fn p_small(f: &mut Frame, a: Rect, _: &mut PageState) {
         atoms::status_icon(Status::Err), Span::raw("  "), atoms::status_icon(Status::Info), Span::raw("     "), atoms::spinner(2),
     ])), r[3]);
     cap(f, r[4], "status icons ok · warn · err · info   spinner");
+    let mut dots: Vec<Span> = (0..quag_theme::core::LABEL_COUNT)
+        .flat_map(|i| [atoms::label_dot(Some(i)), Span::styled(format!(" {}  ", quag_theme::core::label_name(i)), quag_theme::muted())])
+        .collect();
+    dots.push(atoms::label_dot(None));
+    f.render_widget(Paragraph::new(Line::from(dots)), r[5]);
     f.render_widget(Progress(0.58), Rect { width: r[6].width.min(30), ..r[6] });
 }
 fn p_box(f: &mut Frame, a: Rect, _: &mut PageState) {
@@ -611,7 +616,7 @@ pub fn catalog() -> Vec<Entry> {
         Entry { id: "checkbox", level: Level::Atom, name: "Checkbox", what: "A box with a label. States: checked, unchecked, focused, disabled.", from: "", kind: Part(p_checkbox) },
         Entry { id: "input", level: Level::Atom, name: "Input", what: "One-line text input.", from: "", kind: Part(p_input) },
         Entry { id: "text", level: Level::Atom, name: "label (Tone)", what: "Text in one of six tones. Use it instead of choosing a color.", from: "", kind: Part(p_text) },
-        Entry { id: "small", level: Level::Atom, name: "tag · kbd · status", what: "Small atoms: tag, key, status icon, spinner, progress.", from: "", kind: Part(p_small) },
+        Entry { id: "small", level: Level::Atom, name: "tag · kbd · status · label dot", what: "Small atoms: tag, key, status icon, spinner, label dots, progress.", from: "", kind: Part(p_small) },
         Entry { id: "radio", level: Level::Atom, name: "Radio", what: "One option of a single choice.", from: "", kind: Part(p_radio) },
         Entry { id: "badge", level: Level::Atom, name: "badge · link · status_label", what: "A count, a link, text in a status color.", from: "", kind: Part(p_badge) },
         Entry { id: "progressbars", level: Level::Atom, name: "SmoothProgress · StepProgress", what: "Progress that moves smoothly (eighths of a cell), and progress by steps. Numbers next to the bar.", from: "", kind: Part(p_progressbars) },

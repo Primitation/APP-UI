@@ -74,6 +74,9 @@ fn shared_cases() {
             "ticks_in" => (c[2].into(), core::ticks_in(n(c[1])).to_string()),
             "spinner" => (c[2].into(), core::spinner(n(c[1])).into()),
             "size_class" => (c[2].into(), ["narrow", "medium", "wide"][core::size_class(n(c[1])) as usize].into()),
+            "label_hex" => (arg(c[2]).into(), usize::try_from(c[1].parse::<i64>().unwrap()).map_or("", core::label_hex).into()),
+            "label_name" => (arg(c[2]).into(), usize::try_from(c[1].parse::<i64>().unwrap()).map_or("", core::label_name).into()),
+            "label_of" => (c[2].into(), core::label_of(arg(c[1])).map_or(-1, |i| i as i64).to_string()),
             "nearest_256" => {
                 let v = u32::from_str_radix(&c[1][1..], 16).unwrap();
                 (c[2].into(), core::nearest_256((v >> 16) as u8, (v >> 8) as u8, v as u8).to_string())

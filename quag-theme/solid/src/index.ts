@@ -23,3 +23,4 @@ export * from "./media";
 export * as fmt from "./fmt";
 export * as consts from "./constants";
 export * from "./game";
+export * from "./labels";

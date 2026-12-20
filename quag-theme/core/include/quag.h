@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define QUAG_VERSION "0.2.0"
+#define QUAG_VERSION "0.3.0"
 
 /* How the functions are exported. A host that compiles the core into its own library sets it (the Unreal plugin
  * builds with QUAG_API=QUAGSTYLE_API, so other modules link to the plugin's copy). */
@@ -48,7 +48,7 @@ typedef struct quag_span { size_t start; size_t len; } quag_span;
 
 /* A view of a NUL-terminated string (NULL → empty). */
 QUAG_API quag_str quag_cstr(const char *s);
-/* "0.2.0" */
+/* "0.3.0" */
 QUAG_API const char *quag_version(void);
 
 /* ───────────── palette (DESIGN.md §2) ───────────── */
@@ -69,6 +69,21 @@ QUAG_API const char *quag_color_name(quag_color c);
 QUAG_API const char *quag_color_hex(quag_color c);
 /* The nearest xterm-256 color (16–255), for terminals without truecolor. */
 QUAG_API uint8_t quag_nearest_256(uint32_t rgb);
+
+/* ───────────── labels: colors people pick to mark their own things (DESIGN.md §2) ───────────── */
+
+/* A repository, a project, a tag: blue purple green yellow steel pink teal sand (the chart series colors). A label
+ * dot always sits next to a name; the color never carries meaning alone. */
+#define QUAG_LABEL_COUNT 8
+
+/* 0xRRGGBB of label `i` (0 when out of range). */
+QUAG_API uint32_t quag_label_rgb(int i);
+/* "#F28DB2" ("" when out of range). */
+QUAG_API const char *quag_label_hex(int i);
+/* "pink" ("" when out of range). */
+QUAG_API const char *quag_label_name(int i);
+/* The label with this name (any case), -1 when there is none: what an app saves is the name. */
+QUAG_API int quag_label_of(quag_str name);
 
 /* ───────────── status: only for real states, never decoration ───────────── */
 

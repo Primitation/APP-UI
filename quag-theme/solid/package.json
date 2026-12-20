@@ -1,6 +1,6 @@
 {
   "name": "@primitation/quag-solid",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Quag house style as Solid components: atoms, molecules, elements, ui (see STRUCTURE.md in APP-UI)",
   "type": "module",
   "repository": {

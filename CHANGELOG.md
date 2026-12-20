@@ -3,6 +3,15 @@
 One version for the whole of Quag: the C core, the Rust crate, the Solid package, the Python package and
 the Unreal plugin. Apps pin it (`tools/new-app.sh`); move to a newer one by changing that one number.
 
+## 0.3.0
+
+- **Labels:** eight colors people pick to mark their own things (blue purple green yellow steel pink teal sand,
+  DESIGN.md §2), in the C core (`quag_label_rgb / hex / name / of`, with shared cases) and every stack: Rust
+  `core::label_*`, `label_color` and the `atoms::label_dot` atom; Python `quag.core.label_*`, `quag.tui.widgets.label_dot`
+  and `quag.qt.widgets.label_dot`; Solid `LABELS`, `labelName`, `labelOf` and the `LabelDot` atom (`.q-label-dot`);
+  Unreal `QuagColors::Label`, `QuagCore::LabelName / LabelOf`. Apps save the label's name.
+- **Buttons:** a disabled button never looks pressable, whatever its kind (primary and danger included).
+
 ## 0.2.0
 
 - **Libraries instead of copies.** Apps depend on a released Quag: a git tag for Rust, `@primitation/quag-solid`

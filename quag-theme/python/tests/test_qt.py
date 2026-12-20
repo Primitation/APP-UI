@@ -175,3 +175,19 @@ def test_the_stylesheet_uses_only_palette_colors():
     for f in sources.glob("*.py"):
         if f.name != "theme.py":
             assert not re.search(r"#[0-9A-Fa-f]{6}\b", f.read_text()), f"{f.name}: colors live in theme.py"
+
+
+def test_a_disabled_button_never_looks_pressable():
+    """The disabled rule comes after every kind's own rule (same weight: the later one wins)."""
+    css = theme.stylesheet()
+    for kind in ("primary", "danger", "ghost"):
+        assert css.index(f'QPushButton[kind="{kind}"]:disabled') > css.index(f'QPushButton[kind="{kind}"] {{'), kind
+    assert css.index("QPushButton:disabled") > css.index("QPushButton:hover")
+
+
+def test_label_dot_takes_the_label_color():
+    application([])
+    from quag.qt.widgets import label_dot
+    w = label_dot(5)
+    assert w.text() == "●" and w.palette().color(w.foregroundRole()).name().upper() == "#F28DB2"
+    assert label_dot(None).text() == "○"

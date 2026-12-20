@@ -10,11 +10,11 @@ before building UI.
 `tools/new-app.sh py-tui <folder>` (or `py-qt`) starts one. By hand, in the app's `pyproject.toml`:
 
 ```toml
-dependencies = ["quag[tui] @ git+https://github.com/Primitation/APP-UI@v0.2.0#subdirectory=quag-theme/python"]
+dependencies = ["quag[tui] @ git+https://github.com/Primitation/APP-UI@v0.3.0#subdirectory=quag-theme/python"]
 ```
 
 Installing builds libquag (a few small C files: gcc / clang / MSVC). On a machine without a C compiler, install the
-release's prebuilt wheel instead (Python 3.10+, Linux x86_64 and Windows x64): `tools/py-install.sh v0.2.0 tui`.
+release's prebuilt wheel instead (Python 3.10+, Linux x86_64 and Windows x64): `tools/py-install.sh v0.3.0 tui`.
 
 ```python
 # Textual

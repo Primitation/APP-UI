@@ -47,7 +47,9 @@ QButton.-ghost {{ background: {P['BG']}; color: {P['MUTED']}; }}
 QButton:focus {{ text-style: bold underline; }}
 QButton.-primary:focus {{ background: {P['QUAG_HI']}; }}
 QButton.-secondary:focus, QButton.-ghost:focus {{ color: {P['QUAG_HI']}; }}
-QButton:disabled {{ color: {P['FAINT']}; }}
+/* disabled, whatever the kind: last so it wins (a disabled primary must not look pressable) */
+QButton:disabled, QButton.-primary:disabled, QButton.-danger:disabled, QButton.-ghost:disabled {{
+    background: {P['SURFACE']}; color: {P['FAINT']}; text-style: none; }}
 ButtonRow {{ height: 1; width: auto; }}
 
 /* lists and tables: the selected row of a focused list is Quag Hi bold on Raised, with a ▌ marker */

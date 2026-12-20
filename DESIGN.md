@@ -69,6 +69,13 @@ Principles, in priority order:
 ### Chart series (in this order)
 `QUAG` → `GILL` → `OK` → `WARN` → `BODY`. If a chart needs more than 5 series, change the chart.
 
+### Labels (colors people pick)
+When people mark their own things with a color (a repository, a project, a tag), they pick one of eight
+**labels**: `blue #84D6F7` · `purple #A897D6` · `green #7DD3A8` · `yellow #F2C46D` · `steel #639CBD` ·
+`pink #F28DB2` · `teal #5FCFC4` · `sand #D6A676` (no label: a faint ring). A label is drawn as a **dot before
+the name** (`LabelDot`, `label_dot`), never as a row background, and never stands alone: green and yellow here
+mean nothing about status. Apps save the label's **name**; the core (`quag_label_*`) holds the colors.
+
 ---
 
 ### Numbers, units and charts
@@ -240,8 +247,8 @@ The app depends on a released crate, by its tag (`tools/new-app.sh tui <folder>`
 ```toml
 # Cargo.toml
 [dependencies]
-quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.2.0" }                          # public app
-# quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.2.0", features = ["mascot"] } # private app
+quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.3.0" }                          # public app
+# quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.3.0", features = ["mascot"] } # private app
 ```
 
 Python terminal apps use `quag[tui]` (Textual) the same way (`tools/new-app.sh py-tui`): `QuagApp`, `QuagPage` with its

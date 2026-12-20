@@ -144,3 +144,18 @@ def test_progress_draws_with_the_core_math():
         s = steps.render().plain
         assert s.count(" ") == 4 and s.startswith("━" * 19 + " ") and "╸" not in s[:40]
     run(go)
+
+
+def test_a_disabled_button_never_looks_pressable():
+    """The disabled rule comes after every kind's own rule (same weight: the later one wins)."""
+    from quag.tui import theme
+    css = theme.css()
+    for kind in ("primary", "danger", "ghost"):
+        assert css.index(f"QButton.-{kind}:disabled") > css.index(f"QButton.-{kind} {{"), kind
+    assert css.index("QButton:disabled") > css.index("QButton:hover")
+
+
+def test_label_dot_takes_the_label_color():
+    from quag.tui.widgets import label_dot
+    assert label_dot(0).plain == "●" and str(label_dot(0).style).upper() == "#84D6F7"
+    assert label_dot(None).plain == "○" and label_dot(99).plain == "○"

@@ -41,6 +41,15 @@ def status_label(text: str, status: Status | None) -> QLabel:
     return label(text, "muted") if status is None else label(f"{status.icon} {text}", status=status)
 
 
+def label_dot(i: int | None) -> QLabel:
+    """`●` in label color `i`, to put before the name it marks (no label: a faint `○`). Never color alone."""
+    w = QLabel("●" if i is not None and core.label_hex(i) else "○")
+    pal = w.palette()
+    pal.setColor(w.foregroundRole(), T.label_color(i))
+    w.setPalette(pal)
+    return w
+
+
 def row(*widgets: QWidget, spacing: int = S[2], stretch_at: int | None = None) -> QHBoxLayout:
     lay = QHBoxLayout()
     lay.setContentsMargins(0, 0, 0, 0)

@@ -25,11 +25,11 @@ like any library, so it builds on any machine and moves to a newer Quag by chang
 
 | Stack | In the app | Comes from |
 |---|---|---|
-| Terminal (Rust) | `quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.2.0" }` | the git tag |
-| Desktop (Solid) | `"@primitation/quag-solid": "0.2.0"` · `import "@primitation/quag-solid/quag.css"` | GitHub Packages (npm) |
-| Python | `"quag[tui] @ git+https://github.com/Primitation/APP-UI@v0.2.0#subdirectory=quag-theme/python"` (or `[qt]`, `[tui,qt]`) | the git tag (compiles libquag); prebuilt wheels: `tools/py-install.sh` |
-| Unreal | `QuagStyle-v0.2.0.zip` (or `-mascot.zip`) unzipped into `Plugins/` | the GitHub release |
-| Anything else (C, C++…) | `libquag-v0.2.0-{linux-x86_64.tar.gz,windows-x64.zip}`: `quag.h` + static and shared library | the GitHub release |
+| Terminal (Rust) | `quag-theme = { git = "https://github.com/Primitation/APP-UI", tag = "v0.3.0" }` | the git tag |
+| Desktop (Solid) | `"@primitation/quag-solid": "0.3.0"` · `import "@primitation/quag-solid/quag.css"` | GitHub Packages (npm) |
+| Python | `"quag[tui] @ git+https://github.com/Primitation/APP-UI@v0.3.0#subdirectory=quag-theme/python"` (or `[qt]`, `[tui,qt]`) | the git tag (compiles libquag); prebuilt wheels: `tools/py-install.sh` |
+| Unreal | `QuagStyle-v0.3.0.zip` (or `-mascot.zip`) unzipped into `Plugins/` | the GitHub release |
+| Anything else (C, C++…) | `libquag-v0.3.0-{linux-x86_64.tar.gz,windows-x64.zip}`: `quag.h` + static and shared library | the GitHub release |
 
 ```sh
 tools/setup-machine.sh                               # once per machine: access to the private repo and its packages

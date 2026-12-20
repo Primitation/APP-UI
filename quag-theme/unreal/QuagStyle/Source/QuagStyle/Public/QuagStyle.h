@@ -51,6 +51,14 @@ namespace QuagColors
 	inline FLinearColor Ok()       { return FromCore(QUAG_COLOR_OK); }
 	inline FLinearColor Warn()     { return FromCore(QUAG_COLOR_WARN); }
 	inline FLinearColor Err()      { return FromCore(QUAG_COLOR_ERR); }
+	// Labels: colors people pick to mark their own things (0–7: blue … sand); out of range: Faint.
+	// Draw them as a dot before the name, never as the only sign.
+	inline FLinearColor Label(int32 I)
+	{
+		if (I < 0 || I >= QUAG_LABEL_COUNT) return Faint();
+		const uint32 V = quag_label_rgb(I);
+		return FLinearColor(FColor(uint8((V >> 16) & 0xFF), uint8((V >> 8) & 0xFF), uint8(V & 0xFF), 255));
+	}
 }
 
 /** Shared numbers (same values as the Rust `consts` and Solid `constants.ts`; tests/system.rs checks them). */
