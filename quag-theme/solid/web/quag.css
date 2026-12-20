@@ -104,15 +104,16 @@ code, kbd, pre { font-family: var(--q-mono); font-size: .92em; }
 .q-menu { background: var(--q-raised); border-radius: var(--q-radius); box-shadow: var(--q-shadow-pop); padding: var(--q-space-1); min-width: 180px; }
 /* Button: kind = .q-primary | (secondary) | .q-danger | .q-ghost. Max ONE primary per screen */
 .q-btn { display: inline-flex; align-items: center; gap: var(--q-space-2); height: 32px; padding: 0 var(--q-space-4); border-radius: var(--q-radius); border: 1px solid transparent; background: var(--q-border); color: var(--q-text); font-weight: 500; cursor: pointer; transition: background var(--q-ease), color var(--q-ease); }
-.q-btn:hover { background: #34506B; }
-.q-btn:active { transform: translateY(1px); }
-.q-btn:disabled { background: var(--q-surface); color: var(--q-faint); cursor: not-allowed; }
+.q-btn:hover:not(:disabled) { background: #34506B; }
+.q-btn:active:not(:disabled) { transform: translateY(1px); }
 .q-btn.q-primary { background: var(--q-quag); color: var(--q-bg); font-weight: 650; }
-.q-btn.q-primary:hover { background: var(--q-quag-hi); }
+.q-btn.q-primary:hover:not(:disabled) { background: var(--q-quag-hi); }
 .q-btn.q-danger { color: var(--q-err); font-weight: 600; }
-.q-btn.q-danger:hover { background: #F27D7F22; }
+.q-btn.q-danger:hover:not(:disabled) { background: #F27D7F22; }
 .q-btn.q-ghost { background: none; color: var(--q-muted); }
-.q-btn.q-ghost:hover { background: var(--q-raised); color: var(--q-text); }
+.q-btn.q-ghost:hover:not(:disabled) { background: var(--q-raised); color: var(--q-text); }
+/* Disabled, whatever the kind: after the kinds so it wins (a disabled primary must not look pressable) */
+.q-btn:disabled, .q-btn.q-primary:disabled, .q-btn.q-danger:disabled, .q-btn.q-ghost:disabled { background: var(--q-surface); color: var(--q-faint); cursor: not-allowed; }
 /* Inputs */
 .q-input, .q-select, .q-textarea { width: 100%; height: 34px; padding: 0 var(--q-space-3); background: var(--q-bg); border: 1px solid var(--q-border); border-radius: var(--q-radius); color: var(--q-text); transition: border-color var(--q-ease); }
 .q-textarea { height: auto; min-height: 80px; padding: var(--q-space-2) var(--q-space-3); resize: vertical; }

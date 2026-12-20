@@ -110,7 +110,7 @@ TSharedRef<FSlateStyleSet> FQuagStyle::Create()
 		.SetNormalForeground(FSlateColor(Bg()))
 		.SetHoveredForeground(FSlateColor(Bg()))
 		.SetPressedForeground(FSlateColor(Bg()))
-		.SetDisabledForeground(FStyleColors::Foreground)
+		.SetDisabledForeground(FSlateColor(Faint())) // like every other kind: a disabled primary must not look pressable
 		.SetNormalPadding(Pad).SetPressedPadding(PadPressed));
 
 	const FButtonStyle Secondary = FButtonStyle()

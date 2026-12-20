@@ -89,7 +89,6 @@ QPushButton {{ min-height: {r.BUTTON_H - 2 * r.FOCUS_RING}px; max-height: {r.BUT
     background: {P['BORDER']}; color: {P['TEXT']}; font-weight: 500; }}
 QPushButton:hover {{ background: {_over('BORDER', 'QUAG', r.SOFT_ALPHA)}; }}
 QPushButton:focus {{ border-color: {P['QUAG']}; }}
-QPushButton:disabled {{ background: {P['SURFACE']}; color: {P['FAINT']}; }}
 QPushButton[kind="primary"] {{ background: {P['QUAG']}; color: {P['BG']}; font-weight: 650; }}
 QPushButton[kind="primary"]:hover {{ background: {P['QUAG_HI']}; }}
 QPushButton[kind="primary"]:focus {{ border-color: {P['QUAG_HI']}; }}
@@ -97,6 +96,9 @@ QPushButton[kind="danger"] {{ color: {P['ERR']}; font-weight: 600; }}
 QPushButton[kind="danger"]:hover {{ background: {_over('BORDER', 'ERR', r.DANGER_HOVER_ALPHA)}; }}
 QPushButton[kind="ghost"] {{ background: transparent; color: {P['MUTED']}; }}
 QPushButton[kind="ghost"]:hover {{ background: {P['RAISED']}; color: {P['TEXT']}; }}
+/* disabled, whatever the kind: after the kinds so it wins (a disabled primary must not look pressable) */
+QPushButton:disabled, QPushButton[kind="primary"]:disabled, QPushButton[kind="danger"]:disabled,
+QPushButton[kind="ghost"]:disabled {{ background: {P['SURFACE']}; color: {P['FAINT']}; }}
 
 /* inputs: BG, Border; focused = Quag border */
 QLineEdit {{ min-height: {r.INPUT_H - 2}px; padding: 0 {s[3]}px; background: {P['BG']}; color: {P['TEXT']};
