@@ -84,7 +84,7 @@ namespace QuagCore
 	{
 		const FQuagView V(Name);
 		const int I = quag_label_of(V.Get());
-		return I < 0 ? INDEX_NONE : int32(I);
+		return int32(I); // -1: none
 	}
 
 	FString Secret(const FString& Value)

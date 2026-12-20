@@ -28,7 +28,7 @@ namespace QuagCore
 	QUAGSTYLE_API FString ShortId(const FString& Id);
 	/** "pink" for label 5 ("" out of range): what a plugin saves for a label. */
 	QUAGSTYLE_API FString LabelName(int32 I);
-	/** The label with this name (any case), INDEX_NONE when there is none. */
+	/** The label with this name (any case), -1 when there is none. */
 	QUAGSTYLE_API int32 LabelOf(const FString& Name);
 	/** "••••••••3f9a" */
 	QUAGSTYLE_API FString Secret(const FString& Value);
