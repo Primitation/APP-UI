@@ -10,14 +10,18 @@ export interface ListRowProps {
   meta?: string;
   metaAccent?: boolean;
   selected?: boolean;
-  onClick?: () => void;
+  /** the click (Ctrl / Shift with it: give it to a `createSelection`) */
+  onClick?: (e: MouseEvent) => void;
+  /** right-click: open the row's ContextMenu at the pointer */
+  onContextMenu?: (e: MouseEvent) => void;
 }
 
 /** MOLECULE · one list row: check + title on the left; tags, status, meta right-aligned. */
 export function ListRow(props: ListRowProps) {
   const cls = () => `q-row${props.selected ? " is-selected" : ""}${props.check ? " is-done" : ""}`;
   return (
-    <li class={cls()} onClick={props.onClick} aria-selected={props.selected}>
+    <li class={cls()} onClick={(e) => props.onClick?.(e)} aria-selected={props.selected}
+      onContextMenu={props.onContextMenu && ((e) => { e.preventDefault(); props.onContextMenu!(e); })}>
       <Show when={props.check !== undefined}>
         <span class={`q-row-check${props.check ? " on" : ""}`} aria-hidden="true" />
       </Show>
@@ -32,6 +36,11 @@ export function ListRow(props: ListRowProps) {
 }
 
 /** MOLECULE container for ListRows. */
-export function List(props: { children: JSX.Element; label?: string }) {
-  return <ul class="q-list" role="listbox" aria-label={props.label}>{props.children}</ul>;
+export function List(props: { children: JSX.Element; label?: string; multi?: boolean; onKeyDown?: (e: KeyboardEvent) => void }) {
+  return (
+    <ul class="q-list" role="listbox" aria-label={props.label} aria-multiselectable={props.multi || undefined}
+      tabIndex={props.onKeyDown ? 0 : undefined} onKeyDown={(e) => props.onKeyDown?.(e)}>
+      {props.children}
+    </ul>
+  );
 }

@@ -142,11 +142,14 @@ class _PageKeys:
 
 
 class List(_PageKeys, QListWidget):
-    """A list: the selected row is Raised with a 3 px Quag bar and Quag Hi text. ↑ ↓ move (the list takes them)."""
+    """A list: the selected row is Raised with a 3 px Quag bar and Quag Hi text. ↑ ↓ move (the list takes them).
+    `multi`: several rows, as in every Quag stack (click one, Ctrl-click adds or removes, Shift-click and Shift ↑ ↓
+    take a range, Ctrl A all; Qt's own extended selection follows the same rules)."""
 
-    def __init__(self, items: Sequence[str] = (), parent: QWidget | None = None) -> None:
+    def __init__(self, items: Sequence[str] = (), parent: QWidget | None = None, multi: bool = False) -> None:
         super().__init__(parent)
-        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection if multi
+                              else QAbstractItemView.SelectionMode.SingleSelection)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         for s in items:
@@ -157,6 +160,10 @@ class List(_PageKeys, QListWidget):
     def row_height(self) -> int:
         """Qt sizes rows without the stylesheet's padding: one line of text + 8 px above and below."""
         return self.fontMetrics().height() + 2 * S[2]
+
+    def picked(self) -> list[int]:
+        """The selected rows, in order."""
+        return sorted(self.row(i) for i in self.selectedItems())
 
     def add(self, text: str) -> QListWidgetItem:
         item = QListWidgetItem(text)

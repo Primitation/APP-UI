@@ -88,6 +88,14 @@ size_t quag_grid_cols(size_t width, size_t tile, size_t gap);
 size_t quag_button_step(size_t i, size_t n, quag_dir d);
 ptrdiff_t quag_button_press(size_t i, size_t n);
 
+size_t quag_select_click(uint8_t *sel, size_t n, size_t anchor, size_t i, unsigned mods);
+size_t quag_select_move(uint8_t *sel, size_t n, size_t anchor, size_t cursor, ptrdiff_t delta, bool extend);
+void quag_select_all(uint8_t *sel, size_t n);
+void quag_pick_range(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+void quag_pick_block(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+int quag_pick_state(const uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+void quag_menu_place(double x, double y, double w, double h, double screen_w, double screen_h, double *out_x, double *out_y);
+
 size_t quag_progress_cells(double fraction, size_t width);
 size_t quag_progress_halves(double fraction, size_t width);
 size_t quag_progress_eighths(double fraction, size_t width);

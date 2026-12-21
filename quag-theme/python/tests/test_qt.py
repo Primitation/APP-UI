@@ -191,3 +191,31 @@ def test_label_dot_takes_the_label_color():
     w = label_dot(5)
     assert w.text() == "●" and w.palette().color(w.foregroundRole()).name().upper() == "#F28DB2"
     assert label_dot(None).text() == "○"
+
+
+def test_a_list_takes_several_rows_a_dialog_offers_choices_and_a_menu_opens_at_a_point(win):
+    from PySide6.QtCore import QPoint
+
+    from quag.qt import ConfirmChoices, context_menu
+    multi = List(["a.txt", "b.txt", "c.txt"], multi=True)
+    multi.item(0).setSelected(True)
+    multi.item(2).setSelected(True)
+    assert multi.picked() == [0, 2]
+    got: list = []
+    d = ConfirmChoices(win, "Switch branch", "You have changes on main.",
+                       ["Leave my changes on main", "Bring my changes to tides"], "Switch", got.append, choice=1)
+    assert d.radios[1].isChecked() and d.radios[1].hasFocus()
+    d.radios[0].click()
+    d.buttons.buttons[1].click()
+    assert got == [0]
+    menu = context_menu(win, [("Discard", "discard", "Del", True), ("Ignore", "ignore", "", False)],
+                        QPoint(win.width() - 4, win.height() - 4), got.append)
+    QApplication.processEvents()
+    labels = [a.text() for a in menu.actions() if not a.isSeparator()]
+    assert labels == ["Ignore", "Discard\tDel"], "danger last"
+    g = menu.geometry()
+    top_left = win.mapToGlobal(QPoint(0, 0))
+    assert g.right() <= top_left.x() + win.width() and g.bottom() <= top_left.y() + win.height(), "inside the window"
+    menu.actions()[0].trigger()
+    assert got == [0, "ignore"]
+    menu.close()

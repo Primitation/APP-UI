@@ -90,6 +90,12 @@ QLabel[status="warn"] {{ color: {P['WARN']}; }}
 QLabel[status="err"] {{ color: {P['ERR']}; }}
 QLabel[status="info"] {{ color: {P['BODY']}; }}
 
+/* an item's menu: Raised, the hovered item Quag Hi on the background; danger items come last, after a line */
+QMenu {{ background: {P['RAISED']}; border: 1px solid {P['BORDER']}; border-radius: {r.RADIUS}px; padding: {s[1]}px; }}
+QMenu::item {{ padding: {s[1]}px {s[3]}px; color: {P['TEXT']}; border-radius: {r.RADIUS_SM}px; }}
+QMenu::item:selected {{ background: {P['BG']}; color: {P['QUAG_HI']}; }}
+QMenu::separator {{ height: 1px; background: {P['BORDER']}; margin: {s[1]}px 0; }}
+
 /* buttons: 32 px, 6 px corners. Primary = BG on Quag (max one per screen); danger = Err text; ghost = no fill */
 QPushButton {{ min-height: {r.BUTTON_H - 2 * r.FOCUS_RING}px; max-height: {r.BUTTON_H - 2 * r.FOCUS_RING}px;
     padding: 0 {s[4] - r.FOCUS_RING}px; border-radius: {r.RADIUS}px; border: {r.FOCUS_RING}px solid transparent;

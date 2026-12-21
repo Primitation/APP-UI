@@ -17,6 +17,10 @@ fn points(s: &str) -> Vec<(f64, f64)> {
 }
 fn range(s: &str) -> [f64; 2] { let (a, b) = s.split_once(':').unwrap(); [f(a), f(b)] }
 fn join<T: ToString>(v: impl IntoIterator<Item = T>) -> String { v.into_iter().map(|x| x.to_string()).collect::<Vec<_>>().join("|") }
+/// A selection mask "0110" (`""`: no items) and back.
+fn mask(s: &str) -> Vec<bool> { arg(s).chars().map(|c| c == '1').collect() }
+fn unmask(m: &[bool]) -> String { m.iter().map(|b| if *b { '1' } else { '0' }).collect() }
+fn anchor(s: &str) -> Option<usize> { Some(n(s)) }
 fn close(a: &[f64], b: &[f64]) -> bool { a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 1e-9) }
 
 #[test]
@@ -61,6 +65,31 @@ fn shared_cases() {
             "km_commands" => (c[2].into(), join(core::keymap_commands(&rows, arg(c[1])))),
             "key_matches" => (c[3].into(), core::key_matches(arg(c[1]), arg(c[2])).to_string()),
             "grid_move" => (c[5].into(), core::grid_move(n(c[1]), dir(c[2]), n(c[3]), n(c[4])).to_string()),
+            "menu_place" => {
+                let (x, y) = core::menu_place((f(c[1]), f(c[2])), (f(c[3]), f(c[4])), (f(c[5]), f(c[6])));
+                (c[7].into(), format!("{x}:{y}"))
+            }
+            "select_click" => {
+                let mut m = mask(c[1]);
+                let mods = core::SelectMods { toggle: c[4].contains("toggle"), range: c[4].contains("range") };
+                let a = core::select_click(&mut m, anchor(c[2]), n(c[3]), mods);
+                (format!("{}|{}", arg(c[5]), c[6]), format!("{}|{}", unmask(&m), a.map_or("9".into(), |a| a.to_string())))
+            }
+            "select_move" => {
+                let mut m = mask(c[1]);
+                let cur = core::select_move(&mut m, anchor(c[2]), n(c[3]), c[4].parse().unwrap(), c[5] == "true");
+                (format!("{}|{}", arg(c[6]), c[7]), format!("{}|{cur}", unmask(&m)))
+            }
+            "select_all" => { let mut m = mask(c[1]); core::select_all(&mut m); (arg(c[2]).into(), unmask(&m)) }
+            "pick_range" | "pick_block" => {
+                let (mut m, p) = (mask(c[1]), mask(c[2]));
+                if c[0] == "pick_range" { core::pick_range(&mut m, &p, n(c[3]), n(c[4])) } else { core::pick_block(&mut m, &p, n(c[3]), n(c[4])) }
+                (c[5].into(), unmask(&m))
+            }
+            "pick_state" => {
+                let s = core::pick_state(&mask(c[1]), &mask(c[2]), n(c[3]), n(c[4]));
+                (c[5].into(), match s { core::Picked::None => "none", core::Picked::Some => "some", core::Picked::All => "all" }.into())
+            }
             "grid_cols" => (c[4].into(), core::grid_cols(n(c[1]), n(c[2]), n(c[3])).to_string()),
             "button_step" => (c[4].into(), core::button_step(n(c[1]), n(c[2]), dir(c[3])).to_string()),
             "button_press" => (c[3].into(), core::button_press(n(c[1]), n(c[2])).map_or("-1".into(), |i| i.to_string())),

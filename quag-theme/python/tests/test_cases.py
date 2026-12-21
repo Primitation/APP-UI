@@ -44,6 +44,14 @@ def lines():
     return out
 
 
+def mask(s: str) -> list[bool]:
+    return [ch == "1" for ch in arg(s)]
+
+
+def unmask(m) -> str:
+    return "".join("1" if b else "0" for b in m)
+
+
 def test_shared_cases():
     km: list[core.Binding] = []
     failures, checks = [], 0
@@ -80,6 +88,19 @@ def test_shared_cases():
         elif fn == "km_commands": want, got = c[2], "|".join(str(km.index(b)) for b in keymap.commands(arg(c[1])))
         elif fn == "key_matches": want, got = c[3], str(core.key_matches(arg(c[1]), arg(c[2]))).lower()
         elif fn == "grid_move": want, got = c[5], str(core.grid_move(int(c[1]), c[2], int(c[3]), int(c[4])))
+        elif fn == "select_click":
+            sel, anchor = core.select_click(mask(c[1]), int(c[2]), int(c[3]), "toggle" in c[4], "range" in c[4])
+            want, got = f"{arg(c[5])}|{c[6]}", f"{unmask(sel)}|{anchor}"
+        elif fn == "select_move":
+            sel, cur = core.select_move(mask(c[1]), int(c[2]), int(c[3]), int(c[4]), c[5] == "true")
+            want, got = f"{arg(c[6])}|{c[7]}", f"{unmask(sel)}|{cur}"
+        elif fn == "select_all": want, got = arg(c[2]), unmask(core.select_all(mask(c[1])))
+        elif fn == "pick_range": want, got = c[5], unmask(core.pick_range(mask(c[1]), mask(c[2]), int(c[3]), int(c[4])))
+        elif fn == "pick_block": want, got = c[5], unmask(core.pick_block(mask(c[1]), mask(c[2]), int(c[3]), int(c[4])))
+        elif fn == "pick_state": want, got = c[5], core.pick_state(mask(c[1]), mask(c[2]), int(c[3]), int(c[4]))
+        elif fn == "menu_place":
+            x, y = core.menu_place((f(c[1]), f(c[2])), (f(c[3]), f(c[4])), (f(c[5]), f(c[6])))
+            want, got = c[7], f"{x:g}:{y:g}"
         elif fn == "grid_cols": want, got = c[4], str(core.grid_cols(int(c[1]), int(c[2]), int(c[3])))
         elif fn == "button_step": want, got = c[4], str(core.button_step(int(c[1]), int(c[2]), c[3]))
         elif fn == "button_press":

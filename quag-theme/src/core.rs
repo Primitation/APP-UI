@@ -67,6 +67,13 @@ mod ffi {
         pub fn quag_keymap_groups(km: *const quag_binding, n: usize, out: *mut usize, max: usize) -> usize;
 
         pub fn quag_grid_move(i: usize, d: i32, cols: usize, n: usize) -> usize;
+        pub fn quag_select_click(sel: *mut u8, n: usize, anchor: usize, i: usize, mods: u32) -> usize;
+        pub fn quag_select_move(sel: *mut u8, n: usize, anchor: usize, cursor: usize, delta: isize, extend: bool) -> usize;
+        pub fn quag_select_all(sel: *mut u8, n: usize);
+        pub fn quag_menu_place(x: f64, y: f64, w: f64, h: f64, screen_w: f64, screen_h: f64, out_x: *mut f64, out_y: *mut f64);
+        pub fn quag_pick_range(picked: *mut u8, pickable: *const u8, n: usize, from: usize, to: usize);
+        pub fn quag_pick_block(picked: *mut u8, pickable: *const u8, n: usize, from: usize, to: usize);
+        pub fn quag_pick_state(picked: *const u8, pickable: *const u8, n: usize, from: usize, to: usize) -> i32;
         pub fn quag_grid_cols(width: usize, tile: usize, gap: usize) -> usize;
         pub fn quag_button_step(i: usize, n: usize, d: i32) -> usize;
         pub fn quag_button_press(i: usize, n: usize) -> isize;
@@ -259,6 +266,96 @@ pub fn grid_move(i: usize, dir: i32, cols: usize, n: usize) -> usize { unsafe { 
 pub fn grid_cols(width: usize, tile: usize, gap: usize) -> usize { unsafe { ffi::quag_grid_cols(width, tile, gap) } }
 pub fn button_step(i: usize, n: usize, dir: i32) -> usize { unsafe { ffi::quag_button_step(i, n, dir) } }
 pub fn button_press(i: usize, n: usize) -> Option<usize> { usize::try_from(unsafe { ffi::quag_button_press(i, n) }).ok() }
+
+// ───────────── selection: several items of a list, lines of a diff ─────────────
+// The masks are `[bool]`, one per item: a bool is one byte, and the core only ever writes 0 or 1 into it.
+
+/// How a click selects: Ctrl (toggle) and Shift (range), as the keyboard or mouse says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelectMods { pub toggle: bool, pub range: bool }
+
+impl SelectMods {
+    fn bits(self) -> u32 { u32::from(self.toggle) | (u32::from(self.range) << 1) }
+}
+
+/// A click on item `i`: only it (plain), in or out (toggle), or from the anchor (range). Returns the new anchor.
+pub fn select_click(sel: &mut [bool], anchor: Option<usize>, i: usize, mods: SelectMods) -> Option<usize> {
+    let a = unsafe { ffi::quag_select_click(sel.as_mut_ptr().cast(), sel.len(), anchor.unwrap_or(usize::MAX), i, mods.bits()) };
+    (a != usize::MAX).then_some(a)
+}
+
+/// ↑ ↓ by `delta` from `cursor`; with `extend` (Shift) the selection runs from the anchor. Returns the new cursor
+/// (without `extend` it is the new anchor too).
+pub fn select_move(sel: &mut [bool], anchor: Option<usize>, cursor: usize, delta: isize, extend: bool) -> usize {
+    unsafe { ffi::quag_select_move(sel.as_mut_ptr().cast(), sel.len(), anchor.unwrap_or(usize::MAX), cursor, delta, extend) }
+}
+
+/// Where a menu opened at (`x`, `y`) goes (right-click, or the Menu key under the item): right of and below the
+/// point, flipped when it doesn't fit, inside the screen. Any unit: cells here, pixels on the desktop.
+pub fn menu_place(at: (f64, f64), size: (f64, f64), screen: (f64, f64)) -> (f64, f64) {
+    let (mut x, mut y) = (0.0, 0.0);
+    unsafe { ffi::quag_menu_place(at.0, at.1, size.0, size.1, screen.0, screen.1, &mut x, &mut y) };
+    (x, y)
+}
+
+/// Ctrl A.
+pub fn select_all(sel: &mut [bool]) { unsafe { ffi::quag_select_all(sel.as_mut_ptr().cast(), sel.len()) } }
+
+/// A click or drag over diff lines `from`..=`to`: each pickable line takes the opposite of `from`'s state.
+pub fn pick_range(picked: &mut [bool], pickable: &[bool], from: usize, to: usize) {
+    let n = picked.len().min(pickable.len());
+    unsafe { ffi::quag_pick_range(picked.as_mut_ptr().cast(), pickable.as_ptr().cast(), n, from, to) }
+}
+
+/// A hunk's handle: all of its pickable lines picked → none, else all.
+pub fn pick_block(picked: &mut [bool], pickable: &[bool], from: usize, to: usize) {
+    let n = picked.len().min(pickable.len());
+    unsafe { ffi::quag_pick_block(picked.as_mut_ptr().cast(), pickable.as_ptr().cast(), n, from, to) }
+}
+
+/// How much of `from`..=`to` is picked, for a checkbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Picked { None, Some, All }
+
+pub fn pick_state(picked: &[bool], pickable: &[bool], from: usize, to: usize) -> Picked {
+    let n = picked.len().min(pickable.len());
+    match unsafe { ffi::quag_pick_state(picked.as_ptr().cast(), pickable.as_ptr().cast(), n, from, to) } {
+        2 => Picked::All,
+        1 => Picked::Some,
+        _ => Picked::None,
+    }
+}
+
+/// The selection of a list that can hold several items: which are selected, the anchor of Shift ranges and the
+/// cursor (the focused item). Keep one per list; `resize` when the items change.
+#[derive(Clone, Debug, Default)]
+pub struct Selection { sel: Vec<bool>, anchor: Option<usize>, cursor: usize }
+
+impl Selection {
+    pub fn new(n: usize) -> Self { Selection { sel: vec![false; n], anchor: None, cursor: 0 } }
+    /// The items changed: the selection keeps what it can, the cursor stays inside.
+    pub fn resize(&mut self, n: usize) {
+        self.sel.resize(n, false);
+        self.cursor = self.cursor.min(n.saturating_sub(1));
+        if self.anchor.is_some_and(|a| a >= n) { self.anchor = None; }
+    }
+    pub fn click(&mut self, i: usize, mods: SelectMods) {
+        self.anchor = select_click(&mut self.sel, self.anchor, i, mods);
+        if i < self.sel.len() { self.cursor = i; }
+    }
+    /// ↑ ↓ (and Shift ↑ ↓ with `extend`).
+    pub fn step(&mut self, delta: isize, extend: bool) {
+        let anchor = self.anchor.or(Some(self.cursor));
+        self.cursor = select_move(&mut self.sel, anchor, self.cursor, delta, extend);
+        self.anchor = if extend { anchor } else { Some(self.cursor) };
+    }
+    pub fn all(&mut self) { select_all(&mut self.sel); }
+    pub fn clear(&mut self) { self.sel.iter_mut().for_each(|s| *s = false); }
+    pub fn is(&self, i: usize) -> bool { self.sel.get(i).copied().unwrap_or(false) }
+    pub fn cursor(&self) -> usize { self.cursor }
+    /// The selected items, in order.
+    pub fn items(&self) -> Vec<usize> { self.sel.iter().enumerate().filter(|(_, s)| **s).map(|(i, _)| i).collect() }
+}
 
 // ───────────── progress ─────────────
 

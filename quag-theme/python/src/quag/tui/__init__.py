@@ -8,12 +8,14 @@ A page has ONE keymap: the status bar hints, the `?` help and the Ctrl K palette
 binding's action (`action_<id>` on the page). Colors come from the core palette only (quag.tui.theme).
 """
 from .keys import key_name
-from .screens import BACK, COMMANDS, HELP, CommandPalette, ConfirmDialog, HelpOverlay, QuagApp, QuagPage, toast
-from .widgets import (AppHeader, ButtonRow, EmptyState, QButton, QList, QTable, SmoothProgress, Spinner,
+from .screens import (BACK, COMMANDS, HELP, CommandPalette, ConfirmChoices, ConfirmDialog, ContextMenu, HelpOverlay,
+                      MenuItem, QuagApp, QuagPage, toast)
+from .widgets import (AppHeader, ButtonRow, EmptyState, QButton, QList, QSelectList, QTable, SmoothProgress, Spinner,
                       StatusBar, StepProgress, rows, status_text)
 
 __all__ = [
     "QuagApp", "QuagPage", "COMMANDS", "HELP", "BACK", "HelpOverlay", "CommandPalette", "ConfirmDialog", "toast",
-    "AppHeader", "StatusBar", "QButton", "ButtonRow", "QList", "QTable", "SmoothProgress", "StepProgress",
+    "ConfirmChoices", "MenuItem", "ContextMenu",
+    "AppHeader", "StatusBar", "QButton", "ButtonRow", "QList", "QSelectList", "QTable", "SmoothProgress", "StepProgress",
     "Spinner", "EmptyState", "status_text", "rows", "key_name",
 ]

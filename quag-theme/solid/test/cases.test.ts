@@ -9,6 +9,11 @@ import { nudgePoint, rulerStep, shares, type Pt } from "../src/game";
 import { gridCols, gridMove } from "../src/molecules/TileGrid";
 import { isBusy, isUp, runLabel, runTone, type RunState } from "../src/atoms/servers";
 import { labelName, labelOf } from "../src/labels";
+import { menuPlace, pickBlock, pickRange, pickState, selectAll, selectClick, selectMove } from "../src/selection";
+
+const mask = (s: string) => [...unqm(s)].map((c) => c === "1");
+const unmask = (m: boolean[]) => m.map((b) => (b ? "1" : "0")).join("");
+function unqm(s: string) { return s === '""' ? "" : s; }
 
 // label colors live in quag.css only (--q-series-N): the hex cases check the stylesheet
 const css = readFileSync(resolve(process.cwd(), "web/quag.css"), "utf8");
@@ -32,6 +37,19 @@ const MIRRORED: Record<string, (f: string[]) => [string, string]> = {
   fmt_age: (f) => [f[2], age(num(f[1]))],
   fmt_uptime: (f) => [f[2], uptime(num(f[1]))],
   grid_move: (f) => [f[5], String(gridMove(num(f[1]), keyOf[f[2] as keyof typeof keyOf], num(f[3]), num(f[4])))],
+  select_click: (f) => {
+    const [s, a] = selectClick(mask(f[1]), num(f[2]), num(f[3]), { toggle: f[4].includes("toggle"), range: f[4].includes("range") });
+    return [`${unqm(f[5])}|${f[6]}`, `${unmask(s)}|${a}`];
+  },
+  select_move: (f) => {
+    const [s, c] = selectMove(mask(f[1]), num(f[2]), num(f[3]), num(f[4]), f[5] === "true");
+    return [`${unqm(f[6])}|${f[7]}`, `${unmask(s)}|${c}`];
+  },
+  select_all: (f) => [unqm(f[2]), unmask(selectAll(mask(f[1])))],
+  pick_range: (f) => [f[5], unmask(pickRange(mask(f[1]), mask(f[2]), num(f[3]), num(f[4])))],
+  pick_block: (f) => [f[5], unmask(pickBlock(mask(f[1]), mask(f[2]), num(f[3]), num(f[4])))],
+  pick_state: (f) => [f[5], pickState(mask(f[1]), mask(f[2]), num(f[3]), num(f[4]))],
+  menu_place: (f) => { const [x, y] = menuPlace(num(f[1]), num(f[2]), num(f[3]), num(f[4]), num(f[5]), num(f[6])); return [f[7], `${x}:${y}`]; },
   grid_cols: (f) => [f[4], String(gridCols(num(f[1]), num(f[2]), num(f[3])))],
   shares: (f) => {
     const got = shares(f[1].split("|").map(Number)), want = f[2].split("|").map(Number);

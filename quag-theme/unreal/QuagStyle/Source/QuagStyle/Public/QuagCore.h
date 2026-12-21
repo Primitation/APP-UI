@@ -8,6 +8,9 @@
 
 enum class EQuagStatus : uint8;
 
+/** How much of a range of lines is picked (a hunk's or a file's checkbox). */
+enum class EQuagPick : uint8 { None, Some, All };
+
 namespace QuagCore
 {
 	/** "512 B", "8.5 KiB", "412 MiB", "1.4 GiB" */
@@ -46,4 +49,21 @@ namespace QuagCore
 	QUAGSTYLE_API TOptional<EQuagStatus> FreshnessStatus(uint64 AgeSecs, uint64 StaleAfter = QUAG_STALE_AFTER_SECS);
 	/** "✓" "!" "✗" "i": status never relies on color alone. */
 	QUAGSTYLE_API FString Icon(EQuagStatus S);
+
+	// Selection, as every Quag stack: one byte per item (0 = not selected), and an anchor (-1 = none).
+	/** A click on item I: plain = only it; bToggle (Ctrl) = it in or out; bRange (Shift) = from the anchor. Returns
+	 *  the new anchor. */
+	QUAGSTYLE_API int32 SelectClick(TArray<uint8>& Sel, int32 Anchor, int32 I, bool bToggle, bool bRange);
+	/** ↑ ↓ by Delta from Cursor; bExtend (Shift) runs from Anchor. Returns the new cursor (without bExtend, also
+	 *  the new anchor). */
+	QUAGSTYLE_API int32 SelectMove(TArray<uint8>& Sel, int32 Anchor, int32 Cursor, int32 Delta, bool bExtend);
+	/** Ctrl A. */
+	QUAGSTYLE_API void SelectAll(TArray<uint8>& Sel);
+	/** A click or a drag over diff lines From..To: the pickable ones take the opposite of From's state. */
+	QUAGSTYLE_API void PickRange(TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To);
+	/** A hunk's handle: all picked → none, else all. */
+	QUAGSTYLE_API void PickBlock(TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To);
+	QUAGSTYLE_API EQuagPick PickState(const TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To);
+	/** Where a menu of Size opened at At goes inside Screen (right / below, flipped when it doesn't fit). */
+	QUAGSTYLE_API FVector2D MenuPlace(FVector2D At, FVector2D Size, FVector2D Screen);
 }

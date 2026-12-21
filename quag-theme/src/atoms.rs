@@ -853,6 +853,19 @@ pub fn diff_line(kind: DiffKind, text: &str) -> Line<'static> {
     }
 }
 
+/// A diff line that can be taken or left (committing part of a file): `[✓]` / `[ ]` before it, or room for one
+/// when the line can't be picked (`None`: context, a hunk). The rest as `diff_line`.
+pub fn diff_line_pick(kind: DiffKind, text: &str, pick: Option<bool>) -> Line<'static> {
+    let mark = match pick {
+        Some(true) => Span::styled("[✓] ", q::accent()),
+        Some(false) => Span::styled("[ ] ", q::faint()),
+        None => Span::raw("    "),
+    };
+    let mut line = diff_line(kind, text);
+    line.spans.insert(0, mark);
+    line
+}
+
 /// State of one step in a pipeline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepState {

@@ -259,6 +259,14 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-diff-line.add { background: color-mix(in srgb, var(--q-ok) 9%, transparent); color: var(--q-text); } .q-diff-line.add > b { color: var(--q-ok); }
 .q-diff-line.del { background: color-mix(in srgb, var(--q-err) 9%, transparent); color: var(--q-muted); text-decoration: line-through; } .q-diff-line.del > b { color: var(--q-err); text-decoration: none; }
 .q-diff-line.hunk { color: var(--q-gill); padding-top: 6px; }
+/* the pick gutter: a box per line (Quag when picked), a hunk's handle picks all of it; lines left out are dimmed */
+.q-diff-pick { width: 14px; height: 14px; flex: none; align-self: center; border-radius: var(--q-radius-sm); margin-left: -4px; }
+.q-diff-pick.none, .q-diff-pick.some, .q-diff-pick.all { border: 1.5px solid var(--q-faint); cursor: pointer; user-select: none; }
+.q-diff-pick.all { background: var(--q-quag); border-color: var(--q-quag); box-shadow: inset 0 0 0 2px var(--q-bg); }
+.q-diff-pick.some { border-color: var(--q-quag); background: linear-gradient(var(--q-quag), var(--q-quag)) center / 8px 2px no-repeat; }
+.q-diff-pick:hover { border-color: var(--q-quag-hi); }
+.q-diff-line.is-out { background: transparent; color: var(--q-faint); }
+.q-diff-line.is-out > b { color: var(--q-faint); }
 .q-step-icon { display: inline-grid; place-items: center; width: 16px; color: var(--q-faint); }
 .q-step-icon.done { color: var(--q-ok); } .q-step-icon.failed { color: var(--q-err); }
 .q-step-icon > .q-spinner { width: 10px; height: 10px; border-width: 1.5px; }
@@ -390,6 +398,10 @@ mark, .q-mark { background: transparent; color: var(--q-gill); font-weight: 700;
 .q-menu-item:hover, .q-menu-item.is-active { background: var(--q-quag-soft); }
 .q-menu-item.is-danger { color: var(--q-err); }
 .q-menu-sep { height: 1px; margin: var(--q-space-1) 0; background: var(--q-border); }
+.q-menu-item:disabled { color: var(--q-faint); cursor: default; background: transparent; }
+.q-context-menu { position: fixed; left: 0; top: 0; z-index: 50; visibility: hidden; }
+.q-dialog-choices { margin-top: var(--q-space-4); }
+.q-list:focus-visible { outline: 2px solid var(--q-quag); outline-offset: 2px; }
 .q-table th.num, .q-table td.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--q-muted); }
 .q-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
 .q-table tbody tr { cursor: default; }

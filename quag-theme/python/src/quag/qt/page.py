@@ -1,16 +1,17 @@
 """Pages, overlays and the window for Qt: a page with ONE keymap (status bar hints, `?` help and Ctrl K commands
-read it), the help, the command palette, the confirm dialog and toasts. Overlays are drawn inside the window over
+read it), the help, the command palette, the confirm dialog (also with choices), an item's menu and toasts. Overlays are drawn inside the window over
 a dimmed backdrop (like the desktop CSS), not as separate OS windows."""
 from __future__ import annotations
 
 import sys
-from typing import Callable, ClassVar
+from typing import Callable, ClassVar, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLineEdit, QListWidgetItem,
-                               QMainWindow, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLineEdit,
+                               QListWidgetItem, QMainWindow, QMenu, QRadioButton, QVBoxLayout, QWidget)
 
+from .. import core
 from ..core import ActionButton, Keymap, Status
 from ..keys import BACK, COMMANDS, HELP
 from ..text import qt
@@ -300,6 +301,61 @@ class ConfirmDialog(Overlay):
 
     def first_focus(self) -> QWidget:
         return self.buttons.buttons[0]
+
+
+class ConfirmChoices(Overlay):
+    """A ConfirmDialog that offers choices under its message ("Leave my changes on main" / "Bring my changes to
+    tides"): one is picked (↑ ↓), then Cancel or the confirm button. Finishes with the picked choice's index, or
+    None when cancelled. Same as the Solid `ConfirmDialog` with `choices`."""
+
+    def __init__(self, host: QWidget, title: str, message: str, choices: Sequence[str], confirm: str,
+                 on_done: Callable[[int | None], object], choice: int = 0, danger: bool = False, cancel: str = "") -> None:
+        self.title_text, self.message, self.choices, self.confirm, self.danger = title, message, list(choices), confirm, danger
+        self.choice = max(0, min(len(self.choices) - 1, choice))
+        self.cancel = cancel or qt().cancel
+        super().__init__(host, on_done)
+
+    def build(self) -> None:
+        self.body.addWidget(label(self.title_text, "dialog-title"))
+        msg = label(self.message, "muted")
+        msg.setWordWrap(True)
+        self.body.addWidget(msg)
+        self.radios = [QRadioButton(c, self.card) for c in self.choices]
+        group = QButtonGroup(self.card)
+        for i, r in enumerate(self.radios):
+            group.addButton(r, i)
+            r.setChecked(i == self.choice)
+            self.body.addWidget(r)
+        group.idClicked.connect(lambda i: setattr(self, "choice", i))
+        self.body.addSpacing(S[5] - S[2])
+        self.buttons = ButtonRow([ActionButton(self.cancel, "cancel", "ghost"),
+                                  ActionButton(self.confirm, "confirm", "danger" if self.danger else "primary")], end=True)
+        self.buttons.pressed.connect(lambda a: self.close_with(self.choice if a == "confirm" else None))
+        self.body.addWidget(self.buttons)
+
+    def first_focus(self) -> QWidget:
+        return self.radios[self.choice] if self.radios else self.buttons.buttons[0]
+
+
+def context_menu(host: QWidget, items: Sequence[tuple[str, str, str, bool]], at: QPoint,
+                 on_done: Callable[[str], object]) -> QMenu:
+    """The menu of an item (right-click, or the Menu key on the focused one): `items` are (label, action, key,
+    danger), danger ones last; opened at `at` (in `host`'s coordinates), right of and below it and flipped when it
+    doesn't fit (`core.menu_place`, as every Quag stack). `on_done(action)` runs for the chosen item."""
+    menu = QMenu(host)
+    shown = sorted(items, key=lambda m: m[3])
+    for i, (text, action, key, danger) in enumerate(shown):
+        if danger and i > 0 and not shown[i - 1][3]:
+            menu.addSeparator()  # danger items apart, as the Solid Menu draws them
+        a = menu.addAction(f"{text}\t{key}" if key else text)
+        a.setData(action)
+    menu.triggered.connect(lambda a: on_done(a.data()))
+    size = menu.sizeHint()
+    win = host.window()
+    p = host.mapTo(win, at)
+    x, y = core.menu_place((p.x(), p.y()), (size.width(), size.height()), (win.width(), win.height()))
+    menu.popup(win.mapToGlobal(QPoint(int(x), int(y))))
+    return menu
 
 
 def toast(host: QWidget, text: str, status: Status = Status.OK) -> QFrame:

@@ -116,6 +116,45 @@ namespace QuagCore
 
 	double RulerStep(double Span, double Ticks) { return quag_ruler_step(Span, Ticks); }
 
+	static size_t QuagIndex(int32 I) { return I < 0 ? SIZE_MAX : size_t(I); }
+	static int32 QuagIndexOut(size_t I, int32 N) { return I >= size_t(FMath::Max(N, 0)) ? -1 : int32(I); }
+
+	int32 SelectClick(TArray<uint8>& Sel, int32 Anchor, int32 I, bool bToggle, bool bRange)
+	{
+		const unsigned Mods = (bToggle ? unsigned(QUAG_SELECT_TOGGLE) : 0u) | (bRange ? unsigned(QUAG_SELECT_RANGE) : 0u);
+		return QuagIndexOut(quag_select_click(Sel.GetData(), size_t(Sel.Num()), QuagIndex(Anchor), QuagIndex(I), Mods), Sel.Num());
+	}
+
+	int32 SelectMove(TArray<uint8>& Sel, int32 Anchor, int32 Cursor, int32 Delta, bool bExtend)
+	{
+		return int32(quag_select_move(Sel.GetData(), size_t(Sel.Num()), QuagIndex(Anchor), size_t(FMath::Max(Cursor, 0)), ptrdiff_t(Delta), bExtend));
+	}
+
+	void SelectAll(TArray<uint8>& Sel) { quag_select_all(Sel.GetData(), size_t(Sel.Num())); }
+
+	void PickRange(TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To)
+	{
+		quag_pick_range(Picked.GetData(), Pickable.GetData(), size_t(FMath::Min(Picked.Num(), Pickable.Num())), size_t(FMath::Max(From, 0)), size_t(FMath::Max(To, 0)));
+	}
+
+	void PickBlock(TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To)
+	{
+		quag_pick_block(Picked.GetData(), Pickable.GetData(), size_t(FMath::Min(Picked.Num(), Pickable.Num())), size_t(FMath::Max(From, 0)), size_t(FMath::Max(To, 0)));
+	}
+
+	EQuagPick PickState(const TArray<uint8>& Picked, const TArray<uint8>& Pickable, int32 From, int32 To)
+	{
+		const int S = quag_pick_state(Picked.GetData(), Pickable.GetData(), size_t(FMath::Min(Picked.Num(), Pickable.Num())), size_t(FMath::Max(From, 0)), size_t(FMath::Max(To, 0)));
+		return S == 2 ? EQuagPick::All : S == 1 ? EQuagPick::Some : EQuagPick::None;
+	}
+
+	FVector2D MenuPlace(FVector2D At, FVector2D Size, FVector2D Screen)
+	{
+		double X = 0, Y = 0;
+		quag_menu_place(At.X, At.Y, Size.X, Size.Y, Screen.X, Screen.Y, &X, &Y);
+		return FVector2D(X, Y);
+	}
+
 	TOptional<EQuagStatus> StatusOf(quag_status S)
 	{
 		switch (S)

@@ -159,3 +159,50 @@ def test_label_dot_takes_the_label_color():
     from quag.tui.widgets import label_dot
     assert label_dot(0).plain == "●" and str(label_dot(0).style).upper() == "#84D6F7"
     assert label_dot(None).plain == "○" and label_dot(99).plain == "○"
+
+
+def test_a_list_selects_several_rows_and_a_menu_opens_at_the_item():
+    from textual.widgets import ListItem, Static
+
+    from quag.tui import ContextMenu, MenuItem, QSelectList
+
+    async def go(app, pilot):
+        rows = QSelectList(*(ListItem(Static(t)) for t in ("a.txt", "b.txt", "c.txt", "d.txt")))
+        await app.screen.mount(rows)
+        rows.focus()
+        await pilot.pause()
+        await pilot.click(rows.query(ListItem)[1])
+        await pilot.click(rows.query(ListItem)[3], shift=True)
+        assert rows.selection.items() == [1, 2, 3], "Shift-click: the range"
+        await pilot.click(rows.query(ListItem)[2], control=True)
+        assert rows.selection.items() == [1, 3], "Ctrl-click: out"
+        await pilot.press("ctrl+a")
+        assert rows.selection.items() == [0, 1, 2, 3]
+        assert all(i.has_class("-picked") for i in rows.query(ListItem))
+        got: list = []
+        items = [MenuItem("Discard", "discard", "Del", danger=True), MenuItem("Ignore", "ignore")]
+        app.push_screen(ContextMenu(items, at=(app.size.width - 2, app.size.height - 2)), got.append)
+        await until(pilot, lambda: isinstance(app.screen, ContextMenu) and bool(app.screen.query(".q-menu")), "the menu")
+        await pilot.pause()
+        box = app.screen.query_one(".q-menu")
+        assert box.region.right <= app.size.width and box.region.bottom <= app.size.height, "flipped inside the screen"
+        await pilot.press("enter")  # Ignore first: danger items last
+        await until(pilot, lambda: got == ["ignore"], "the menu's action")
+    run(go)
+
+
+def test_a_dialog_offers_choices():
+    from quag.tui import ConfirmChoices
+
+    async def go(app, pilot):
+        got: list = []
+        app.push_screen(ConfirmChoices("Switch branch", "You have changes on main.",
+                                       ["Leave my changes on main", "Bring my changes to tides"], "Switch", choice=1), got.append)
+        await until(pilot, lambda: isinstance(app.screen, ConfirmChoices), "the dialog")
+        await pilot.press("enter")
+        await until(pilot, lambda: got == [1], "the picked choice")
+        app.push_screen(ConfirmChoices("Switch", "?", ["a", "b"], "Switch"), got.append)
+        await until(pilot, lambda: isinstance(app.screen, ConfirmChoices), "the dialog again")
+        await pilot.press("escape")
+        await until(pilot, lambda: got == [1, None], "cancelled")
+    run(go)

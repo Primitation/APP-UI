@@ -58,6 +58,9 @@ QList > ListItem {{ background: {P['BG']}; color: {P['TEXT']}; padding: 0 0 0 1;
 QList > ListItem.-highlight {{ background: {P['SURFACE']}; }}
 QList:focus > ListItem.-highlight {{ background: {P['RAISED']}; color: {P['QUAG_HI']}; text-style: bold;
                                      border-left: outer {P['QUAG']}; padding: 0; }}
+QSelectList > ListItem.-picked {{ background: {P['SURFACE']}; color: {P['QUAG_HI']}; }}
+QSelectList:focus > ListItem.-picked {{ background: {P['RAISED']}; color: {P['QUAG_HI']}; text-style: bold; }}
+.q-popup RadioSet {{ background: {P['RAISED']}; border: none; margin: 0 0 1 0; }}
 QTable {{ background: {P['BG']}; }}
 QTable > .datatable--header {{ background: {P['BG']}; color: {P['MUTED']}; text-style: bold; }}
 QTable > .datatable--cursor {{ background: {P['SURFACE']}; color: {P['TEXT']}; }}
@@ -75,6 +78,9 @@ EmptyState {{ width: 1fr; height: 1fr; align: center middle; content-align: cent
 .q-popup {{ background: {P['RAISED']}; border: round {P['QUAG']}; border-title-color: {P['QUAG']};
             border-title-style: bold; padding: 1 2; width: auto; height: auto; max-width: 72; }}
 ModalScreen {{ align: center middle; background: {P['BG']} 60%; }}
+/* an item's menu: where it was opened (core.menu_place), over the page as it is */
+ContextMenu {{ align: left top; background: transparent; }}
+.q-popup.q-menu {{ padding: 0; max-width: 100%; }}
 .q-popup Input {{ background: {P['BG']}; border: none; color: {P['TEXT']}; padding: 0 1; height: 1; margin: 0 0 1 0; }}
 .q-popup OptionList {{ background: {P['RAISED']}; border: none; height: auto; max-height: 16; padding: 0; }}
 .q-popup OptionList > .option-list--option-highlighted {{ background: {P['BG']}; color: {P['QUAG_HI']}; text-style: bold; }}

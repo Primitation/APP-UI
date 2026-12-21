@@ -484,6 +484,21 @@ impl Menu<'_> {
     }
 }
 
+impl Menu<'_> {
+    /// Its area when opened at a point: a right-click at (`x`, `y`), or the Menu key / `.` under the item's row.
+    /// Right of and below the point, flipped when it doesn't fit, always inside `screen` (`core::menu_place`).
+    pub fn area_at(&self, screen: Rect, at: (u16, u16)) -> Rect {
+        let (w, h) = self.size();
+        let (w, h) = (w.min(screen.width), h.min(screen.height));
+        let (x, y) = crate::core::menu_place(
+            (f64::from(at.0.saturating_sub(screen.x)), f64::from(at.1.saturating_sub(screen.y))),
+            (f64::from(w), f64::from(h)),
+            (f64::from(screen.width), f64::from(screen.height)),
+        );
+        Rect { x: screen.x + x as u16, y: screen.y + y as u16, width: w, height: h }
+    }
+}
+
 impl Widget for Menu<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
         ratatui::widgets::Clear.render(area, buf);

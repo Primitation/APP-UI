@@ -113,29 +113,59 @@ pub struct ConfirmDialog<'a> {
     pub focused: usize,
 }
 
+/// A ConfirmDialog that offers choices as radio lines under its detail (`choice` is the picked one; ↑ ↓ move it):
+/// "Leave my changes on main" / "Bring my changes to feature/x".
+pub struct ConfirmChoices<'a> {
+    pub dialog: ConfirmDialog<'a>,
+    pub choices: &'a [&'a str],
+    pub choice: usize,
+}
+
+impl ConfirmChoices<'_> {
+    pub fn area(&self, screen: Rect) -> Rect { self.dialog.area_for(screen, self.choices) }
+}
+
+impl Widget for ConfirmChoices<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) { self.dialog.draw(area, buf, self.choices, self.choice) }
+}
+
 impl ConfirmDialog<'_> {
     /// Where it goes: centered over the whole screen, as wide as its text needs.
-    pub fn area(&self, screen: Rect) -> Rect {
-        let text = Span::raw(self.question).width().max(Span::raw(self.detail).width()) as u16;
-        ui::centered(screen, (text + L::DIALOG_TEXT_PAD).clamp(L::DIALOG_MIN_COLS, L::DIALOG_MAX_COLS), L::DIALOG_ROWS)
+    pub fn area(&self, screen: Rect) -> Rect { self.area_for(screen, &[]) }
+
+    fn area_for(&self, screen: Rect, choices: &[&str]) -> Rect {
+        let rows = L::DIALOG_ROWS + if choices.is_empty() { 0 } else { choices.len() as u16 + 1 };
+        let choices = choices.iter().map(|c| atoms::Radio::new(c, false).width()).max().unwrap_or(0);
+        let text = (Span::raw(self.question).width().max(Span::raw(self.detail).width()) as u16).max(choices);
+        ui::centered(screen, (text + L::DIALOG_TEXT_PAD).clamp(L::DIALOG_MIN_COLS, L::DIALOG_MAX_COLS), rows)
     }
 }
 
 impl Widget for ConfirmDialog<'_> {
-    fn render(self, area: Rect, buf: &mut Buffer) {
+    fn render(self, area: Rect, buf: &mut Buffer) { self.draw(area, buf, &[], 0) }
+}
+
+impl ConfirmDialog<'_> {
+    fn draw(&self, area: Rect, buf: &mut Buffer, choices: &[&str], choice: usize) {
         Clear.render(area, buf);
         let block = atoms::popup(self.title);
         let inner = block.inner(area);
         block.render(area, buf);
-        let [q_, d, _, b] = Layout::vertical([
+        let picks = if choices.is_empty() { 0 } else { choices.len() as u16 + 1 };
+        let [q_, d, c, _, b] = Layout::vertical([
             Constraint::Length(1),
             Constraint::Length(1),
+            Constraint::Length(picks),
             Constraint::Length(1),
             Constraint::Length(1),
         ])
         .areas(inner);
         Line::from(atoms::label(self.question, Tone::Text)).render(q_, buf);
         Line::from(atoms::label(self.detail, Tone::Muted)).render(d, buf);
+        for (i, text) in choices.iter().enumerate() {
+            let r = Rect { y: c.y + 1 + i as u16, height: 1, ..c };
+            atoms::Radio::new(text, i == choice).focused(i == choice).render(r, buf);
+        }
         let confirm = Button::new(self.confirm).focused(self.focused == 0);
         let confirm = if self.danger { confirm.danger() } else { confirm.primary() };
         ButtonGroup::new(vec![confirm, Button::new(self.cancel).focused(self.focused == 1)])

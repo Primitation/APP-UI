@@ -27,6 +27,20 @@ int main() {
   CHECK(Bg.C.R == 0x0E && Bg.C.G == 0x16 && Bg.C.B == 0x20 && Bg.C.A == 255);
   CHECK(Soft.C.R == 0x84 && Soft.C.G == 0xD6 && Soft.C.B == 0xF7 && Soft.C.A == 0x2E);
   CHECK(QuagColors::Err().C.R == 0xF2 && QuagColors::Gill().C.B == 0xD6);
+  TArray<uint8> Sel; Sel.SetNumZeroed(5);
+  int32 A = QuagCore::SelectClick(Sel, -1, 1, false, false);
+  A = QuagCore::SelectClick(Sel, A, 3, false, true);
+  CHECK(A == 1 && Sel[0] == 0 && Sel[1] && Sel[2] && Sel[3] && Sel[4] == 0);
+  CHECK(QuagCore::SelectMove(Sel, A, 3, 5, true) == 4 && Sel[4] && Sel[1]);
+  QuagCore::SelectAll(Sel);
+  CHECK(Sel[0] && Sel[4]);
+  TArray<uint8> Picked = {1, 1, 1, 1}, Pickable = {0, 1, 1, 1};
+  QuagCore::PickRange(Picked, Pickable, 1, 2);
+  CHECK(Picked[1] == 0 && Picked[2] == 0 && Picked[3] == 1 && QuagCore::PickState(Picked, Pickable, 0, 3) == EQuagPick::Some);
+  QuagCore::PickBlock(Picked, Pickable, 0, 3);
+  CHECK(QuagCore::PickState(Picked, Pickable, 0, 3) == EQuagPick::All);
+  const FVector2D M = QuagCore::MenuPlace(FVector2D(790, 590), FVector2D(200, 100), FVector2D(800, 600));
+  CHECK(M.X == 590 && M.Y == 490);
   std::printf("%s (%d failed)\n", fails ? "FAILED" : "ok", fails);
   return fails != 0;
 }

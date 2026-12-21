@@ -1,15 +1,16 @@
 """Pages and overlays for Textual: a page with ONE keymap (hints, `?` help and Ctrl K commands read it), the
-help, the command palette, the confirm dialog, and toasts."""
+help, the command palette, the confirm dialog (also with choices), the menu of an item, and toasts."""
 from __future__ import annotations
 
-from typing import ClassVar
+from dataclasses import dataclass
+from typing import ClassVar, Sequence
 
 from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Vertical
 from textual.screen import ModalScreen, Screen
-from textual.widgets import Input, OptionList, Static
+from textual.widgets import Input, OptionList, RadioButton, RadioSet, Static
 from textual.widgets.option_list import Option
 
 from .. import core
@@ -20,7 +21,8 @@ from . import theme as T
 from .keys import key_name
 from .widgets import AppHeader, ButtonRow, StatusBar
 
-__all__ = ["BACK", "COMMANDS", "HELP", "QuagPage", "QuagApp", "HelpOverlay", "CommandPalette", "ConfirmDialog", "toast"]
+__all__ = ["BACK", "COMMANDS", "HELP", "QuagPage", "QuagApp", "HelpOverlay", "CommandPalette", "ConfirmDialog",
+           "ConfirmChoices", "MenuItem", "ContextMenu", "toast"]
 
 
 class QuagPage(Screen):
@@ -179,6 +181,101 @@ class ConfirmDialog(ModalScreen[bool]):
         if key_name(event) == "esc":
             event.stop()
             self.dismiss(False)
+
+
+class ConfirmChoices(ModalScreen["int | None"]):
+    """A ConfirmDialog that offers choices under its message ("Leave my changes on main" / "Bring my changes to
+    tides"): ↑ ↓ pick one, Enter or the confirm button confirms. Dismisses with the picked choice's index, or None
+    when cancelled. Same as the Solid `ConfirmDialog` with `choices`."""
+
+    def __init__(self, title: str, message: str, choices: Sequence[str], confirm: str, choice: int = 0,
+                 danger: bool = False, cancel: str = "") -> None:
+        super().__init__()
+        self.title_text, self.message, self.choices, self.confirm, self.danger = title, message, list(choices), confirm, danger
+        self.choice = max(0, min(len(self.choices) - 1, choice))
+        self.cancel = cancel or qt().cancel
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="q-popup") as box:
+            box.border_title = self.title_text
+            yield Static(self.message, classes="q-question")
+            with RadioSet():
+                for i, c in enumerate(self.choices):
+                    yield RadioButton(c, value=i == self.choice)
+            yield ButtonRow([core.ActionButton(self.cancel, "cancel", "ghost"),
+                             core.ActionButton(self.confirm, "confirm", "danger" if self.danger else "primary")])
+
+    def on_mount(self) -> None:
+        self.query_one(RadioSet).focus()
+
+    def on_radio_set_changed(self, event: RadioSet.Changed) -> None:
+        event.stop()
+        self.choice = event.index
+
+    def on_button_row_pressed(self, message: ButtonRow.Pressed) -> None:
+        message.stop()
+        self.dismiss(self.choice if message.action == "confirm" else None)
+
+    def on_key(self, event: events.Key) -> None:
+        name = key_name(event)
+        if name == "esc":
+            event.stop()
+            self.dismiss(None)
+        elif name == "enter" and self.query_one(RadioSet).has_focus:
+            event.stop()
+            self.dismiss(self.choice)
+
+
+@dataclass(frozen=True)
+class MenuItem:
+    """One action of an item's menu: its label, the action it runs, its key ("" = none), whether it destroys."""
+
+    label: str
+    action: str
+    key: str = ""
+    danger: bool = False
+
+
+class ContextMenu(ModalScreen["str | None"]):
+    """The menu of an item (right-click, or `.` / the Menu key on the focused one), opened at a point of the
+    screen (`core.menu_place`: right of and below it, flipped when it doesn't fit). Danger items last, in Err.
+    ↑ ↓ move, Enter runs (dismisses with the action), Esc or a click outside closes with None."""
+
+    DEFAULT_CSS = "ContextMenu { align: left top; background: transparent; }"
+
+    def __init__(self, items: Sequence[MenuItem], at: tuple[int, int], title: str = "") -> None:
+        super().__init__()
+        self.items = sorted(items, key=lambda m: m.danger)
+        self.at, self.title_text = at, title
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="q-popup q-menu") as box:
+            box.border_title = self.title_text
+            yield OptionList(*(Option(Text.assemble((m.label, T.STATUS["ERR"] if m.danger else ""), ("  ", ""), (m.key, T.FAINT)))
+                               for m in self.items))
+
+    def on_mount(self) -> None:
+        box = self.query_one(".q-menu")
+        w = max(core.width(f"{m.label}  {m.key}") for m in self.items) + 4 if self.items else 10
+        h = len(self.items) + 2
+        box.styles.width, box.styles.height = w, h
+        x, y = core.menu_place(self.at, (w, h), (self.size.width, self.size.height))
+        box.styles.offset = (int(x), int(y))
+        ol = self.query_one(OptionList)
+        ol.highlighted = 0 if self.items else None
+        ol.focus()
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        self.dismiss(self.items[event.option_index].action)
+
+    def on_click(self, event: events.Click) -> None:
+        if event.widget is self:
+            self.dismiss(None)
+
+    def on_key(self, event: events.Key) -> None:
+        if key_name(event) == "esc":
+            event.stop()
+            self.dismiss(None)
 
 
 def toast(app: App, text: str, status: Status = Status.OK) -> None:

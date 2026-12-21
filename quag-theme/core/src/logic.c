@@ -80,6 +80,85 @@ size_t quag_grid_cols(size_t width, size_t tile, size_t gap) {
     return c > 0 ? c : 1;
 }
 
+/* ───────────── selection ───────────── */
+
+static void sel_set(uint8_t *sel, size_t n, size_t lo, size_t hi, uint8_t v) {
+    if (lo > hi) { size_t t = lo; lo = hi; hi = t; }
+    for (size_t k = lo; k <= hi && k < n; k++) sel[k] = v;
+}
+
+size_t quag_select_click(uint8_t *sel, size_t n, size_t anchor, size_t i, unsigned mods) {
+    if (i >= n) return anchor;
+    bool toggle = (mods & QUAG_SELECT_TOGGLE) != 0, range = (mods & QUAG_SELECT_RANGE) != 0;
+    if (range && anchor < n) {
+        if (!toggle) sel_set(sel, n, 0, n - 1, 0);
+        sel_set(sel, n, anchor, i, 1);
+        return anchor;
+    }
+    if (toggle) { sel[i] = sel[i] ? 0 : 1; return i; }
+    sel_set(sel, n, 0, n - 1, 0);
+    sel[i] = 1;
+    return i;
+}
+
+size_t quag_select_move(uint8_t *sel, size_t n, size_t anchor, size_t cursor, ptrdiff_t delta, bool extend) {
+    if (n == 0) return 0;
+    if (cursor > n - 1) cursor = n - 1;
+    ptrdiff_t to = (ptrdiff_t)cursor + delta;
+    size_t c = to < 0 ? 0 : (size_t)to > n - 1 ? n - 1 : (size_t)to;
+    sel_set(sel, n, 0, n - 1, 0);
+    if (extend && anchor < n) sel_set(sel, n, anchor, c, 1);
+    else sel[c] = 1;
+    return c;
+}
+
+void quag_select_all(uint8_t *sel, size_t n) { sel_set(sel, n, 0, n ? n - 1 : 0, n ? 1 : 0); }
+
+void quag_pick_range(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to) {
+    if (n == 0) return;
+    if (from > n - 1) from = n - 1;
+    if (to > n - 1) to = n - 1;
+    size_t lo = from < to ? from : to, hi = from < to ? to : from;
+    size_t decide = from;
+    if (!pickable[decide]) {
+        decide = n;
+        for (size_t k = lo; k <= hi; k++) if (pickable[k]) { decide = k; break; }
+        if (decide == n) return;
+    }
+    uint8_t v = picked[decide] ? 0 : 1;
+    for (size_t k = lo; k <= hi; k++) if (pickable[k]) picked[k] = v;
+}
+
+int quag_pick_state(const uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to) {
+    if (n == 0) return 0;
+    if (from > n - 1) from = n - 1;
+    if (to > n - 1) to = n - 1;
+    size_t lo = from < to ? from : to, hi = from < to ? to : from, on = 0, all = 0;
+    for (size_t k = lo; k <= hi; k++) if (pickable[k]) { all++; if (picked[k]) on++; }
+    return on == 0 ? 0 : on == all ? 2 : 1;
+}
+
+void quag_pick_block(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to) {
+    if (n == 0) return;
+    uint8_t v = quag_pick_state(picked, pickable, n, from, to) == 2 ? 0 : 1;
+    if (from > n - 1) from = n - 1;
+    if (to > n - 1) to = n - 1;
+    size_t lo = from < to ? from : to, hi = from < to ? to : from;
+    for (size_t k = lo; k <= hi; k++) if (pickable[k]) picked[k] = v;
+}
+
+static double place_1d(double at, double size, double room) {
+    if (at + size <= room) return at;          /* fits after the point */
+    if (at - size >= 0) return at - size;      /* flipped before it */
+    double p = room - size;                    /* neither: as far in as it goes */
+    return p > 0 ? p : 0;
+}
+
+void quag_menu_place(double x, double y, double w, double h, double screen_w, double screen_h, double *out_x, double *out_y) {
+    if (out_x) *out_x = place_1d(x < 0 ? 0 : x, w, screen_w);
+    if (out_y) *out_y = place_1d(y < 0 ? 0 : y, h, screen_h);
+}
+
 size_t quag_button_step(size_t i, size_t n, quag_dir d) {
     size_t last = n > 0 ? n - 1 : 0;
     if (i > last) i = last;
