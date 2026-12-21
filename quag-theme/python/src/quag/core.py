@@ -22,6 +22,7 @@ __all__ = [
     "short_id", "fmt_secret",
     "Binding", "Keymap", "key_matches", "BUTTONS", "BUTTON", "ActionButton", "ButtonRow",
     "grid_move", "grid_cols", "button_step", "button_press",
+    "select_click", "select_move", "select_all", "pick_range", "pick_block", "pick_state", "Selection", "menu_place",
     "progress_cells", "progress_halves", "progress_eighths", "step_segments", "step_halves", "usage_status",
     "shares", "ruler_step", "nudge_point",
 ]
@@ -437,6 +438,108 @@ def grid_move(i: int, d: Dir | str, cols: int, n: int) -> int:
 
 def grid_cols(width_: int, tile: int, gap: int) -> int:
     return int(lib.quag_grid_cols(width_, tile, gap))
+
+
+# ───────────── selection: several items of a list, lines of a diff ─────────────
+
+_NONE = (1 << 64) - 1  # an anchor past every list: none
+
+
+def _mask(sel: Sequence[bool]):
+    return ffi.new("uint8_t[]", [1 if s else 0 for s in sel] or [0])
+
+
+def _back(m, n: int) -> list[bool]:
+    return [bool(m[i]) for i in range(n)]
+
+
+def select_click(sel: Sequence[bool], anchor: int | None, i: int, toggle: bool = False, range_: bool = False) -> tuple[list[bool], int | None]:
+    """A click on item `i`: only it; with `toggle` (Ctrl) in or out; with `range_` (Shift) from the anchor.
+    Returns the new selection and anchor."""
+    m = _mask(sel)
+    a = int(lib.quag_select_click(m, len(sel), _NONE if anchor is None else anchor, i, (1 if toggle else 0) | (2 if range_ else 0)))
+    return _back(m, len(sel)), (None if a == _NONE else a)
+
+
+def select_move(sel: Sequence[bool], anchor: int | None, cursor: int, delta: int, extend: bool) -> tuple[list[bool], int]:
+    """↑ ↓ by `delta`; with `extend` (Shift) the selection runs from the anchor. Returns it and the new cursor."""
+    m = _mask(sel)
+    c = int(lib.quag_select_move(m, len(sel), _NONE if anchor is None else anchor, cursor, delta, extend))
+    return _back(m, len(sel)), c
+
+
+def select_all(sel: Sequence[bool]) -> list[bool]:
+    m = _mask(sel)
+    lib.quag_select_all(m, len(sel))
+    return _back(m, len(sel))
+
+
+def pick_range(picked: Sequence[bool], pickable: Sequence[bool], start: int, end: int) -> list[bool]:
+    """A click or drag over diff lines: each pickable line between them takes the opposite of `start`'s state."""
+    m, p = _mask(picked), _mask(pickable)
+    lib.quag_pick_range(m, p, min(len(picked), len(pickable)), start, end)
+    return _back(m, len(picked))
+
+
+def pick_block(picked: Sequence[bool], pickable: Sequence[bool], start: int, end: int) -> list[bool]:
+    """A hunk's handle: all its pickable lines picked → none, else all."""
+    m, p = _mask(picked), _mask(pickable)
+    lib.quag_pick_block(m, p, min(len(picked), len(pickable)), start, end)
+    return _back(m, len(picked))
+
+
+def pick_state(picked: Sequence[bool], pickable: Sequence[bool], start: int, end: int) -> str:
+    """"none", "some" or "all" of the pickable lines between `start` and `end` (a checkbox's state)."""
+    s = int(lib.quag_pick_state(_mask(picked), _mask(pickable), min(len(picked), len(pickable)), start, end))
+    return ("none", "some", "all")[s]
+
+
+class Selection:
+    """The selection of a list that can hold several items: which are selected, the anchor of Shift ranges and
+    the cursor. Keep one per list; `resize` when the items change. Same rules as every Quag stack."""
+
+    def __init__(self, n: int = 0) -> None:
+        self.sel: list[bool] = [False] * n
+        self.anchor: int | None = None
+        self.cursor = 0
+
+    def resize(self, n: int) -> None:
+        self.sel = (self.sel + [False] * n)[:n]
+        self.cursor = min(self.cursor, max(0, n - 1))
+        if self.anchor is not None and self.anchor >= n:
+            self.anchor = None
+
+    def click(self, i: int, toggle: bool = False, range_: bool = False) -> None:
+        self.sel, self.anchor = select_click(self.sel, self.anchor, i, toggle, range_)
+        if 0 <= i < len(self.sel):
+            self.cursor = i
+
+    def step(self, delta: int, extend: bool = False) -> None:
+        """↑ ↓, and Shift ↑ ↓ with `extend`."""
+        anchor = self.cursor if self.anchor is None else self.anchor
+        self.sel, self.cursor = select_move(self.sel, anchor, self.cursor, delta, extend)
+        self.anchor = anchor if extend else self.cursor
+
+    def all(self) -> None:
+        self.sel = select_all(self.sel)
+
+    def clear(self) -> None:
+        self.sel = [False] * len(self.sel)
+
+    def is_selected(self, i: int) -> bool:
+        return 0 <= i < len(self.sel) and self.sel[i]
+
+    def items(self) -> list[int]:
+        """The selected items, in order."""
+        return [i for i, s in enumerate(self.sel) if s]
+
+
+def menu_place(at: tuple[float, float], size: tuple[float, float], screen: tuple[float, float]) -> tuple[float, float]:
+    """Where a menu opened at a point goes (right-click, or the Menu key under the item): right of and below
+    it, flipped when it doesn't fit, inside the screen. Any unit: cells or pixels."""
+    x, y = ffi.new("double *"), ffi.new("double *")
+    lib.quag_menu_place(at[0], at[1], size[0], size[1], screen[0], screen[1], x, y)
+    return float(x[0]), float(y[0])
 
 
 def button_step(i: int, n: int, d: Dir | str) -> int:

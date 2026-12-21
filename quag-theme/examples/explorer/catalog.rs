@@ -12,7 +12,7 @@ use crate::{
 use quag_theme::{
     Status,
     atoms::{self, Severity, SecretField, Bar, Button, Checkbox, Divider, Histogram, Input, NumberField, Progress, Radio, Select, Skeleton, Slider, SplitHandle, Sparkline, Tone},
-    elements::{TypeToConfirm, AppHeader, CommandPalette, ConfirmDialog, EmptyState, ErrorState, HelpOverlay, LogEntry, LogViewer, StatusBar, Toast},
+    elements::{TypeToConfirm, AppHeader, CommandPalette, ConfirmChoices, ConfirmDialog, EmptyState, ErrorState, HelpOverlay, LogEntry, LogViewer, StatusBar, Toast},
     molecules::{
         Segmented, TileGrid, BarChart, Breadcrumbs, ButtonGroup, CheckList, Column, Field, KeyHints, ListRow, LogLine, Menu, MenuItem, ParamRow, PropertyList,
         RadioGroup, SearchBar, Stat, StatusLine, Table, Tabs, TreeView, flatten,
@@ -249,6 +249,26 @@ fn p_confirm(f: &mut Frame, a: Rect, _: &mut PageState) {
     let d = ConfirmDialog { title: "Delete task", question: "Delete this task?", detail: "“Write README” can't be restored.", confirm: "Delete", cancel: "Keep", danger: true, focused: 1 };
     let r = d.area(at(a, 0, 10, a.width.min(64)));
     f.render_widget(d, r);
+}
+fn p_choices(f: &mut Frame, a: Rect, _: &mut PageState) {
+    let d = ConfirmChoices {
+        dialog: ConfirmDialog { title: "Switch branch", question: "Switch to tides?", detail: "You have 3 changed files on main.", confirm: "Switch", cancel: "Cancel", danger: false, focused: 1 },
+        choices: &["Leave my changes on main", "Bring my changes to tides"],
+        choice: 1,
+    };
+    let r = d.area(at(a, 0, 14, a.width.min(64)));
+    f.render_widget(d, r);
+}
+fn p_picks(f: &mut Frame, a: Rect, _: &mut PageState) {
+    use atoms::DiffKind::{Add, Del, Same};
+    let rows = [(Same, "let pond = Pond::open()?;", None), (Del, "pond.fill(10);", Some(false)), (Add, "pond.fill(12);", Some(true)), (Add, "pond.stock(\"quagsire\");", Some(true)), (Same, "Ok(())", None)];
+    let lines: Vec<Line> = rows.iter().map(|&(k, t, p)| atoms::diff_line_pick(k, t, p)).collect();
+    let n = lines.len() as u16;
+    f.render_widget(Paragraph::new(lines), at(a, 0, n, a.width.min(60)));
+    cap(f, at(a, n + 1, 1, a.width), "Space or click picks a line · the hunk's box all or none · lines left out stay out of the commit");
+    let m = Menu { title: "Files", items: &[MenuItem { label: "Copy paths", key: "c", danger: false }, MenuItem { label: "Discard 2 files…", key: "del", danger: true }], selected: 0 };
+    let r = m.area_at(at(a, n + 3, 8, a.width.min(60)), (a.x + a.width.min(60), a.y + n + 4));
+    f.render_widget(m, r);
 }
 
 // ── previews: added parts ──
@@ -681,6 +701,8 @@ pub fn catalog() -> Vec<Entry> {
         Entry { id: "hostcards", level: Level::Element, name: "HostCard · NeedsAttention", what: "dock: one host (or why it can't be reached); what's wrong.", from: "Meter + Sparkline / ErrorState · ListRow(lead)", kind: Part(p_hosts) },
         Entry { id: "balance", level: Level::Element, name: "BalanceTable", what: "forge: units vs last patch, value for cost, outliers.", from: "Table (+ cell_areas) + delta_badge + status_label", kind: Part(p_balance) },
         Entry { id: "confirm", level: Level::Element, name: "ConfirmDialog", what: "Shared: “are you sure?”. Focus starts on the safe button.", from: "popup + label + ButtonGroup", kind: Part(p_confirm) },
+        Entry { id: "confirmchoices", level: Level::Element, name: "ConfirmChoices", what: "Shared: “how?”, one choice picked (↑ ↓), Enter confirms it.", from: "ConfirmDialog + radio rows", kind: Part(p_choices) },
+        Entry { id: "linepicks", level: Level::Molecule, name: "Line picks · Menu at a point", what: "Pick lines of a change to commit or discard; an item's menu where it was asked for (core::menu_place).", from: "diff_line_pick + Menu::area_at", kind: Part(p_picks) },
     ];
     for (i, p) in PAGES.iter().enumerate() {
         v.push(Entry { id: p.id, level: Level::Ui, name: p.name, what: p.layout, from: "elements only", kind: Kind::Page(i) });

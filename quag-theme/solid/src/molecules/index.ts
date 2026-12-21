@@ -7,6 +7,7 @@ export * from "./ListRow";
 export * from "./RadioGroup";
 export * from "./Breadcrumbs";
 export * from "./Menu";
+export * from "./ContextMenu";
 export * from "./Table";
 export * from "./PropertyList";
 export * from "./TreeView";

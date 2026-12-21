@@ -70,10 +70,36 @@ export function UsageBar(props: { fraction: number; label?: string }) {
 export const usageTone = (f: number): "err" | "warn" | undefined => (f >= USAGE_ERR ? "err" : f >= USAGE_WARN ? "warn" : undefined);
 
 export type DiffKind = "same" | "add" | "del" | "hunk";
-/** ATOM · one line of a diff: `+` green, `−` red and struck, same faint, `@@` Gill. */
-export function DiffLine(props: { kind: DiffKind; text: string }) {
+/** How much of a line or a hunk is picked (to commit, to discard). */
+export type LinePick = "none" | "some" | "all";
+export interface DiffLineProps {
+  kind: DiffKind;
+  text: string;
+  /** a pick gutter: undefined = none; null = an empty gutter (a line that can't be picked, kept aligned);
+   *  "all" / "none" a line's box; "some" too on a hunk's handle */
+  pick?: LinePick | null;
+  /** pointer down on the gutter: a click, or the start of a drag over lines (`createLinePicks().down`) */
+  onPickStart?: () => void;
+  /** the pointer comes over the gutter (`createLinePicks().enter`) */
+  onPickOver?: () => void;
+}
+/** ATOM · one line of a diff: `+` green, `−` red and struck, same faint, `@@` Gill. With `pick`, a gutter on the
+ *  left picks lines (click, or drag over several; on a hunk line it picks the whole hunk). Picked lines keep
+ *  their color; lines left out are dimmed. */
+export function DiffLine(props: DiffLineProps) {
   const mark = () => ({ add: "+", del: "−", same: "", hunk: "" })[props.kind];
-  return <div class={`q-diff-line ${props.kind}`}><b aria-hidden="true">{mark()}</b><span>{props.text}</span></div>;
+  const out = () => props.pick === "none" && props.kind !== "hunk";
+  return (
+    <div class={`q-diff-line ${props.kind}${out() ? " is-out" : ""}`}>
+      <Show when={props.pick !== undefined}>
+        <span class={`q-diff-pick${props.pick ? ` ${props.pick}` : ""}`} role={props.pick ? "checkbox" : undefined}
+          aria-checked={props.pick ? (props.pick === "some" ? "mixed" : props.pick === "all") : undefined}
+          onPointerDown={(e) => { if (props.pick && e.button === 0) { e.preventDefault(); props.onPickStart?.(); } }}
+          onPointerEnter={() => props.pick && props.onPickOver?.()} />
+      </Show>
+      <b aria-hidden="true">{mark()}</b><span>{props.text}</span>
+    </div>
+  );
 }
 
 export type StepState = "waiting" | "running" | "done" | "failed" | "skipped";

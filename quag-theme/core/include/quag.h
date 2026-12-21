@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define QUAG_VERSION "0.3.0"
+#define QUAG_VERSION "0.4.0"
 
 /* How the functions are exported. A host that compiles the core into its own library sets it (the Unreal plugin
  * builds with QUAG_API=QUAGSTYLE_API, so other modules link to the plugin's copy). */
@@ -221,6 +221,39 @@ QUAG_API size_t quag_grid_cols(size_t width, size_t tile, size_t gap);
 QUAG_API size_t quag_button_step(size_t i, size_t n, quag_dir d);
 /* The button Enter presses: the focused one, a stale index presses the last; -1 when there are none. */
 QUAG_API ptrdiff_t quag_button_press(size_t i, size_t n);
+
+/* ───────────── selection: several items of a list, lines of a diff ───────────── */
+
+/* A selection over `n` items is one byte per item (0: not selected, else selected), kept by the caller, with an
+ * anchor: where a Shift range starts. An anchor >= n means none. */
+typedef enum quag_select_mods {
+    QUAG_SELECT_PLAIN = 0,   /* a click: only this item */
+    QUAG_SELECT_TOGGLE = 1,  /* Ctrl (Cmd on a Mac): this item in or out, the others stay */
+    QUAG_SELECT_RANGE = 2,   /* Shift: from the anchor to here, instead of the rest (with TOGGLE: added to it) */
+} quag_select_mods;
+/* A click on item `i` with `mods` (QUAG_SELECT_* together). Returns the new anchor. */
+QUAG_API size_t quag_select_click(uint8_t *sel, size_t n, size_t anchor, size_t i, unsigned mods);
+/* ↑ ↓ from `cursor` by `delta` (clamped). Without `extend` only the new item is selected, and it is the new anchor
+ * (set anchor = the result); with `extend` (Shift) the selection runs from `anchor`, which stays. Returns the new
+ * cursor. */
+QUAG_API size_t quag_select_move(uint8_t *sel, size_t n, size_t anchor, size_t cursor, ptrdiff_t delta, bool extend);
+/* Ctrl A: every item. */
+QUAG_API void quag_select_all(uint8_t *sel, size_t n);
+
+/* Picking lines (a diff's changed lines, to take or leave): `pickable` says which lines can be picked. */
+/* A click or a drag from line `from` to `to` (either order): every pickable line between them takes the opposite of
+ * `from`'s state (when `from` can't be picked, the first pickable line of the range decides). A drag applies it to
+ * the state it started from, each time the pointer moves. */
+QUAG_API void quag_pick_range(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+/* A hunk's handle: its pickable lines (`from`..`to`, inclusive) all picked → none; else all. */
+QUAG_API void quag_pick_block(uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+/* How much of `from`..`to` is picked, for a checkbox: 0 none, 1 some, 2 all (no pickable line: 0). */
+QUAG_API int quag_pick_state(const uint8_t *picked, const uint8_t *pickable, size_t n, size_t from, size_t to);
+
+/* Where a menu opened at a point goes (right-click, or the Menu key under the item), in any unit (pixels, cells):
+ * right of and below (x, y); flipped to the left of / above it when it doesn't fit; pushed inside the screen when
+ * it fits neither way. Writes the menu's top-left corner. */
+QUAG_API void quag_menu_place(double x, double y, double w, double h, double screen_w, double screen_h, double *out_x, double *out_y);
 
 /* ───────────── progress and meters ───────────── */
 

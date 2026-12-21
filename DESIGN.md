@@ -313,6 +313,10 @@ desktop has pixels instead of character cells.
 | Shadows | Only on things that float (dialogs, menus, toasts). Flat everything else |
 | Motion | 120ms ease-out on color/background only; progress fills glide one tick (`--q-tick`, 80 ms) and the spinner turns in `--q-spin-turn` (0.8 s), the same clock as the TUI. Respect `prefers-reduced-motion` |
 | Dialog buttons | Right-aligned: secondary/ghost first, primary (or danger) last |
+| Several selected rows | Each looks like the selected row; the list says how many ("3 selected") near what acts on them |
+| Item menu (right-click) | The `Menu` card at the pointer (`ContextMenu`), right of and below it, flipped at the screen's edge; danger last, after a line; a disabled item is `FAINT` |
+| Picked diff lines | A 14px box in a gutter left of the line: `QUAG` filled when picked, `FAINT` outline when not, a dash on a hunk's box when partly picked. A line left out keeps no tint and turns `FAINT` |
+| Dialog with choices | The choices as a radio column under the message; the picked one has focus |
 | Errors in forms | `ERR` border on the input + `ERR` help text under it, never a popup |
 | Mascot | `<img class="q-mascot" src="quagsire.gif">` inside `.q-empty`, 160px, `image-rendering: pixelated` |
 | Language | The parts' own words (Cancel, Retry, Search…, the help) come from one table: English by default; an app in another language sets it once at start (`setQuagText(QUAG_TEXT_FR)` in Solid, `text::set(&text::FR)` in Rust) |

@@ -227,6 +227,21 @@ isn't in the keymap, it doesn't exist.
 
 A part that uses a key (tree, tabs, menu, split, an overlay's Esc) marks it handled, so the page never acts on it twice.
 
+**Several items, picked lines, an item's menu (all stacks, same rules from the C core):**
+
+| Input | Means |
+|---|---|
+| click · Ctrl-click · Shift-click | only this one · this one in or out · the range from the last click |
+| Shift ↑ ↓ · Ctrl A | grow the range · all of the list |
+| right-click · Menu key · Shift F10 | the menu of what's selected, at the pointer (or under the row); a right-click on a row outside the selection selects it first |
+| click / drag in a diff's gutter | pick lines (a drag takes all it passes to the state of the first); the hunk's box: all or none |
+
+A list holds its selection in the core's shape (one flag per item + an anchor): `createSelection` (Solid),
+`core::Selection` (Rust), `quag.core.Selection` (Python), `QuagCore::SelectClick` (Unreal). Picked lines use
+`createLinePicks` / `core::pick_*`. An item's menu is `ContextMenu` (Solid, Textual) / `context_menu` (Qt) /
+`Menu::area_at` (Rust); a "how?" question is the confirm dialog with `choices` (`ConfirmChoices` in Rust and
+Python). What the menu offers is the page's keymap actions for the selection: never an action without its key.
+
 **Buttons in the terminal** are drawings: a button has no behavior of its own. The element that draws a row of buttons
 writes it **once** as a table of `molecules::ActionButton` (label, keymap action id, look):
 `ActionButton::new("Delete", "delete").danger()`. The row is drawn from the table (`ActionButton::group`) and pressed

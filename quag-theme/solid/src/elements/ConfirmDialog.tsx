@@ -1,6 +1,6 @@
 import { onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
-import { ButtonGroup } from "../molecules";
+import { ButtonGroup, RadioGroup } from "../molecules";
 import { qt } from "../text";
 
 export interface ConfirmDialogProps {
@@ -10,6 +10,11 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** choices under the message ("Leave my changes on main" / "Bring my changes to tides"); the picked one is
+   *  `choice`, changed by `onChoice`. Confirm acts on it. */
+  choices?: string[];
+  choice?: number;
+  onChoice?: (i: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -27,10 +32,14 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
 
 function DialogBody(props: ConfirmDialogProps) {
   let root!: HTMLDivElement;
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); props.onCancel(); } };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); props.onCancel(); }
+    else if (e.key === "Enter" && (e.target as HTMLElement)?.matches?.("input[type=radio]")) { e.preventDefault(); props.onConfirm(); }
+  };
   onMount(() => {
     document.addEventListener("keydown", onKey);
-    root.querySelector<HTMLButtonElement>("button")?.focus(); // cancel comes first = safe default
+    // with choices, the picked one (arrows change it, Enter confirms); else cancel = the safe default
+    (root.querySelector<HTMLInputElement>("input[type=radio]:checked") ?? root.querySelector<HTMLButtonElement>("button"))?.focus();
   });
   onCleanup(() => document.removeEventListener("keydown", onKey));
   return (
@@ -38,6 +47,11 @@ function DialogBody(props: ConfirmDialogProps) {
       <div class="q-dialog" role="alertdialog" aria-modal="true" aria-label={props.title} ref={root}>
         <h2>{props.title}</h2>
         <p class="q-t-muted" style={{ margin: 0 }}>{props.message}</p>
+        <Show when={props.choices?.length}>
+          <div class="q-dialog-choices">
+            <RadioGroup label={props.title} column options={props.choices!} value={props.choice ?? 0} onChange={(i) => props.onChoice?.(i)} />
+          </div>
+        </Show>
         <div style={{ "margin-top": "24px" }}>
           <ButtonGroup
             align="end"

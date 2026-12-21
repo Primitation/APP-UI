@@ -49,7 +49,7 @@ function TimelineDemo() {
 
 /** The explorer's catalog: every part, by level, with a live preview. Add new parts here. */
 import * as C from "./consts";
-import { createSignal, onCleanup, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import {
   AppHeader, Badge, Breadcrumbs, Button, ButtonGroup, Card, Checkbox, CommandPalette, ConfirmDialog, EmptyState, ErrorState,
   Field, HelpOverlay, Input, Kbd, LabelDot, LABELS, Link, List, ListRow, Menu, NavItem, Progress, PropertyList, Radio, RadioGroup, SearchBar,
@@ -59,6 +59,7 @@ import {
 } from "../src";
 import { CurveEditor, NodeGraph, type Pt, Timeline, WeightsEditor } from "../src";
 import { ImageTile, TileGrid, type TileSpec } from "../src";
+import { ContextMenu, createLinePicks, createSelection, DiffLine, isMenuKey, menuAt, type DiffKind, type MenuAt } from "../src";
 import still from "../web/quagsire-still.png";
 import { CURVES, GRAPH, GRAPH_AT, LOOT, SEQ_SPAN, SEQUENCE, WIRES } from "./forge/data";
 import { BalanceTable } from "./forge/elements";
@@ -118,6 +119,66 @@ function DialogDemo() {
       <Button kind="danger" onClick={() => setOpen(true)}>Open the dialog</Button>
       <ConfirmDialog open={open()} title="Delete task?" message="“Write README” can't be restored." confirmLabel="Delete" cancelLabel="Keep" danger onConfirm={() => setOpen(false)} onCancel={() => setOpen(false)} />
     </>
+  );
+}
+
+function ChoicesDemo() {
+  const [open, setOpen] = createSignal(false);
+  const [choice, setChoice] = createSignal(0);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Switch to tides</Button>
+      <ConfirmDialog open={open()} title="Switch to tides?" message="You have 3 changed files on main." confirmLabel="Switch"
+        choices={["Leave my changes on main", "Bring my changes to tides"]} choice={choice()} onChoice={setChoice}
+        onConfirm={() => setOpen(false)} onCancel={() => setOpen(false)} />
+    </>
+  );
+}
+
+const FILES = ["src/app.rs", "src/pond.rs", "README.md", "Cargo.toml", "assets/quag.png"];
+function MultiSelectDemo() {
+  const sel = createSelection(FILES.length);
+  sel.click(1);
+  sel.click(2, { ctrlKey: true, metaKey: false, shiftKey: false });
+  const [at, setAt] = createSignal<MenuAt | null>(null);
+  const n = () => sel.items().length;
+  const open = (i: number, where: MenuAt) => { if (!sel.is(i)) sel.click(i); setAt(where); };
+  return (
+    <div style={{ "max-width": "420px" }}>
+      <List label="Changed files" multi onKeyDown={(e) => {
+        if (isMenuKey(e)) { e.preventDefault(); open(sel.cursor(), menuAt((e.currentTarget as HTMLElement).children[sel.cursor()])); }
+        else if (sel.key(e)) e.preventDefault();
+      }}>
+        <For each={FILES}>{(f, i) => <ListRow title={f} selected={sel.is(i())} onClick={(e) => sel.click(i(), e)}
+          onContextMenu={(e) => open(i(), { x: e.clientX, y: e.clientY })} />}</For>
+      </List>
+      <Text tone="muted" as="p">{n()} selected · Ctrl-click, Shift-click, Shift ↑ ↓, Ctrl A; right-click or the Menu key</Text>
+      <Show when={at()}>{(a) => (
+        <ContextMenu at={a()} label="Files" onClose={() => setAt(null)} items={[
+          { label: n() > 1 ? `Copy ${n()} paths` : "Copy path", key: "Ctrl C" },
+          { label: "Undo last discard", disabled: true },
+          { label: n() > 1 ? `Discard ${n()} files…` : "Discard…", key: "Del", danger: true },
+        ]} />
+      )}</Show>
+    </div>
+  );
+}
+
+const PICK_LINES: [DiffKind, string][] = [["hunk", "@@ -4,6 +4,7 @@ fn main()"], ["same", "    let pond = Pond::open()?;"], ["del", "    pond.fill(10);"],
+  ["add", "    pond.fill(12);"], ["add", "    pond.stock(\"quagsire\");"], ["same", "    Ok(())"]];
+function PickDemo() {
+  const pickable = () => PICK_LINES.map(([k]) => k === "add" || k === "del");
+  const [picked, setPicked] = createSignal(pickable());
+  const picks = createLinePicks(picked, setPicked, pickable);
+  return (
+    <div class="q-diff" style={{ "max-width": "520px", "user-select": "none" }}>
+      <For each={PICK_LINES}>{([k, t], i) => (
+        <DiffLine kind={k} text={t}
+          pick={k === "hunk" ? picks.state(0, PICK_LINES.length - 1) : pickable()[i()] ? (picked()[i()] ? "all" : "none") : null}
+          onPickStart={() => (k === "hunk" ? picks.hunk(0, PICK_LINES.length - 1) : picks.down(i()))}
+          onPickOver={() => k !== "hunk" && picks.enter(i())} />
+      )}</For>
+    </div>
   );
 }
 
@@ -291,6 +352,12 @@ export const CATALOG: Entry[] = [
     preview: () => col(<Breadcrumbs path={["pond", "quag-theme", "Write README", "README.md"]} />, <Breadcrumbs max={3} path={["pond", "quag-theme", "Write README", "README.md"]} />) },
   { id: "menu", level: "Molecules", name: "Menu", from: "Card + item buttons + Kbd", what: "Actions with their keys. Danger last, after a separator, in red.",
     preview: () => <div style={{ width: "240px" }}><Menu label="Task" active={1} items={[{ label: "Open", key: "Enter" }, { label: "Rename", key: "R" }, { label: "Duplicate", key: "Ctrl D" }, { label: "Delete", key: "Del", danger: true }]} /></div> },
+  { id: "contextmenu", level: "Molecules", name: "ContextMenu · createSelection", from: "Menu at a point + List / ListRow",
+    what: "Several rows (click, Ctrl-click, Shift-click, Shift ↑ ↓, Ctrl A) and the menu of what's selected (right-click, the Menu key, Shift F10). Same rules in every stack.",
+    preview: () => <MultiSelectDemo /> },
+  { id: "linepicks", level: "Molecules", name: "DiffLine pick · createLinePicks", from: "DiffLine + pick gutter",
+    what: "Pick lines of a change (to commit or discard part of a file): click a box, drag over several, the hunk's box takes all or none. Lines left out are dimmed.",
+    preview: () => <PickDemo /> },
   { id: "table", level: "Molecules", name: "Table", from: "header + rows of Text", what: "Rows and columns. Numbers right-aligned; long cells end with …",
     preview: () => <div style={{ "max-width": "560px" }}><Table selected={1} columns={[{ header: "Name" }, { header: "Size", num: true, width: "80px" }, { header: "Changed", num: true, width: "110px" }]}
       rows={[["README.md", "4 KB", "today"], ["Cargo.toml", "1 KB", "today"], ["a_very_long_file_name_that_will_be_cut.rs", "12 KB", "yesterday"]]} /></div> },
@@ -376,6 +443,7 @@ export const CATALOG: Entry[] = [
   { id: "emptystate", level: "Elements", name: "EmptyState (shared)", from: "Text + Kbd (+ mascot)", what: "The empty state of any zone. Mascot only in private apps.",
     preview: () => <Card><EmptyState message="Nothing here yet." hint={<>Press <Kbd>N</Kbd> to add a task.</>} /></Card> },
   { id: "confirm", level: "Elements", name: "ConfirmDialog (shared)", from: "Card + Text + ButtonGroup", what: "“Are you sure?”. Esc cancels; focus starts on the safe button.", preview: () => <DialogDemo /> },
+  { id: "confirmchoices", level: "Elements", name: "ConfirmDialog with choices", from: "ConfirmDialog + RadioGroup", what: "“How?”: one choice picked (↑ ↓), Enter confirms it, Esc cancels.", preview: () => <ChoicesDemo /> },
 
   { id: "errorstate", level: "Elements", name: "ErrorState (shared)", from: "Status + Text + Button", what: "A zone failed: what + why + Retry. The rest of the page stays usable.",
     preview: () => <Card style={{ "max-width": "480px" }}><ErrorState what="Couldn't load tasks" why="The sync server didn't answer (timeout)." /></Card> },

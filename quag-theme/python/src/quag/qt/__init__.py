@@ -9,13 +9,14 @@ binding's action (`action_<id>` on the page). Colors come from the core palette 
 """
 from . import theme
 from .keys import key_name
-from .page import (CommandPalette, ConfirmDialog, HelpOverlay, Overlay, QuagPage, QuagWindow, application, run,
-                   toast)
+from .page import (CommandPalette, ConfirmChoices, ConfirmDialog, HelpOverlay, Overlay, QuagPage, QuagWindow,
+                   application, context_menu, run, toast)
 from .widgets import (Button, ButtonRow, EmptyState, List, Progress, Spinner, StatusBar, StepProgress, Table, TopBar,
                       kbd, label, status_label)
 
 __all__ = [
     "theme", "key_name", "QuagPage", "QuagWindow", "Overlay", "HelpOverlay", "CommandPalette", "ConfirmDialog",
+    "ConfirmChoices", "context_menu",
     "toast", "application", "run", "Button", "ButtonRow", "List", "Table", "Progress", "StepProgress", "Spinner",
     "EmptyState", "TopBar", "StatusBar", "kbd", "label", "status_label",
 ]

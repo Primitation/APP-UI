@@ -37,6 +37,11 @@ template <class T> struct TArray {
   typename std::vector<T>::const_iterator begin() const { return V.begin(); }
   typename std::vector<T>::const_iterator end() const { return V.end(); }
 };
+struct FVector2D {
+  double X = 0, Y = 0;
+  FVector2D() {}
+  FVector2D(double x, double y) : X(x), Y(y) {}
+};
 template <class T> struct TOptional {
   std::optional<T> O;
   TOptional() {}
@@ -44,7 +49,7 @@ template <class T> struct TOptional {
   bool IsSet() const { return O.has_value(); }
   const T& GetValue() const { return *O; }
 };
-namespace FMath { template <class T> T Max(T a, T b) { return a < b ? b : a; } }
+namespace FMath { template <class T> T Max(T a, T b) { return a < b ? b : a; } template <class T> T Min(T a, T b) { return b < a ? b : a; } }
 struct FCStringAnsi { static int32 Strlen(const ANSICHAR* s) { return int32(strlen(s)); } };
 struct FTCHARToUTF8 {
   std::string B;

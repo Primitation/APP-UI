@@ -73,6 +73,21 @@ static void join_indexes(char *out, size_t cap, const size_t *idx, size_t n) {
     }
 }
 
+/* A mask "0110" into bytes; its length. */
+static size_t mask_in(uint8_t *out, const char *s) {
+    s = arg(s);
+    size_t n = 0;
+    for (; s[n]; n++) out[n] = s[n] == '1';
+    return n;
+}
+static void mask_out(char *out, const uint8_t *m, size_t n) {
+    for (size_t i = 0; i < n; i++) out[i] = m[i] ? '1' : '0';
+    out[n] = '\0';
+}
+static unsigned mods_of(const char *s) {
+    return (strstr(s, "toggle") ? QUAG_SELECT_TOGGLE : 0) | (strstr(s, "range") ? QUAG_SELECT_RANGE : 0);
+}
+
 static void run(int line, char **f, int nf) {
     const char *fn = f[0];
     char got[512];
@@ -187,6 +202,33 @@ static void run(int line, char **f, int nf) {
         yr[0] = strtod(f[6], &e); yr[1] = strtod(e + 1, NULL);
         quag_nudge_point(xy, n, (size_t)u(f[2]), num(f[3]), num(f[4]), xr, yr);
         for (size_t i = 0; i < 2 * n && i < 2 * m; i++) expect_num(line, fn, want[i], xy[i]);
+    } else if (!strcmp(fn, "menu_place")) {
+        double x, y;
+        quag_menu_place(num(f[1]), num(f[2]), num(f[3]), num(f[4]), num(f[5]), num(f[6]), &x, &y);
+        snprintf(got, sizeof got, "%g:%g", x, y); expect(line, fn, f[7], got);
+    } else if (!strcmp(fn, "select_click")) {
+        uint8_t m[64]; size_t n = mask_in(m, f[1]);
+        size_t a = quag_select_click(m, n, (size_t)u(f[2]), (size_t)u(f[3]), mods_of(f[4]));
+        mask_out(got, m, n); expect(line, fn, f[5], got);
+        snprintf(got, sizeof got, "%zu", a); expect(line, fn, f[6], got);
+    } else if (!strcmp(fn, "select_move")) {
+        uint8_t m[64]; size_t n = mask_in(m, f[1]);
+        size_t c = quag_select_move(m, n, (size_t)u(f[2]), (size_t)u(f[3]), (ptrdiff_t)strtoll(f[4], NULL, 10), !strcmp(f[5], "true"));
+        mask_out(got, m, n); expect(line, fn, f[6], got);
+        snprintf(got, sizeof got, "%zu", c); expect(line, fn, f[7], got);
+    } else if (!strcmp(fn, "select_all")) {
+        uint8_t m[64]; size_t n = mask_in(m, f[1]);
+        quag_select_all(m, n); mask_out(got, m, n); expect(line, fn, f[2], got);
+    } else if (!strcmp(fn, "pick_range") || !strcmp(fn, "pick_block") || !strcmp(fn, "pick_state")) {
+        uint8_t m[64], p[64]; size_t n = mask_in(m, f[1]); mask_in(p, f[2]);
+        size_t from = (size_t)u(f[3]), to = (size_t)u(f[4]);
+        if (!strcmp(fn, "pick_state")) {
+            static const char *names[] = {"none", "some", "all"};
+            expect(line, fn, f[5], names[quag_pick_state(m, p, n, from, to)]);
+        } else {
+            if (!strcmp(fn, "pick_range")) quag_pick_range(m, p, n, from, to); else quag_pick_block(m, p, n, from, to);
+            mask_out(got, m, n); expect(line, fn, f[5], got);
+        }
     } else {
         failures++;
         fprintf(stderr, "cases.tsv:%d unknown function %s\n", line, fn);

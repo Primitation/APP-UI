@@ -12,7 +12,7 @@ from textual.containers import Horizontal
 from textual.message import Message
 from textual.reactive import reactive
 from textual.widget import Widget
-from textual.widgets import Button, DataTable, ListView, Static
+from textual.widgets import Button, DataTable, ListItem, ListView, Static
 
 from .. import core, glyph as G
 from ..core import ActionButton, Keymap, Status
@@ -118,6 +118,54 @@ class ButtonRow(Horizontal):
 
 class QList(ListView):
     """A list; the selected row of the focused list is Quag Hi bold on Raised with a ▌ marker."""
+
+
+class QSelectList(QList):
+    """A list that selects several rows, by the rules every Quag stack shares (`core.Selection`): a click selects
+    one, Ctrl-click adds or removes, Shift-click takes the range from the last click; ↑ ↓ move (Shift ↑ ↓ extend);
+    Ctrl A selects all. The selected rows get the `-picked` class; `Picked(items)` is posted on every change."""
+
+    class Picked(Message):
+        def __init__(self, items: list[int]) -> None:
+            super().__init__()
+            self.items = items
+
+    def __init__(self, *children, **kw) -> None:
+        super().__init__(*children, **kw)
+        self.selection = core.Selection(len(children))
+
+    def _changed(self) -> None:
+        items = list(self.query(ListItem))
+        self.selection.resize(len(items))
+        for i, it in enumerate(items):
+            it.set_class(self.selection.is_selected(i), "-picked")
+        self.index = self.selection.cursor if items else None
+        self.post_message(self.Picked(self.selection.items()))
+
+    def on_click(self, event: events.Click) -> None:
+        items = list(self.query(ListItem))
+        w = event.widget
+        while w is not None and w not in items:
+            w = w.parent
+        if w is None:
+            return
+        self.selection.resize(len(items))
+        self.selection.click(items.index(w), toggle=event.ctrl or event.meta, range_=event.shift)
+        self._changed()
+
+    def on_key(self, event: events.Key) -> None:
+        name = key_name(event)
+        if name in ("↑", "↓", "shift+↑", "shift+↓"):
+            event.stop()
+            event.prevent_default()
+            self.selection.resize(len(self.query(ListItem)))
+            self.selection.step(1 if name.endswith("↓") else -1, extend=name.startswith("shift+"))
+            self._changed()
+        elif name == "ctrl+a":
+            event.stop()
+            self.selection.resize(len(self.query(ListItem)))
+            self.selection.all()
+            self._changed()
 
 
 class QTable(DataTable):
